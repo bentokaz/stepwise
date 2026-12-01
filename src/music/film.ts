@@ -4,9 +4,10 @@
  * Each lesson deals its questions from a shuffled deck so nothing repeats until the deck is used up,
  * and a missed question comes back a few questions later.
  */
-import { F } from '../math/core';
+import { F, type Diff } from '../math/core';
 import type { Problem, Topic } from '../math/topics';
 import { ESSAYS, RECALL, toWritten, type Written } from './written';
+import { HARD_ESSAYS, hardFunc, hardHist, hardMood, hardRecall, hardVocab, hardWrite } from './hard';
 
 const GROUP = 'Music in Film test prep';
 
@@ -676,13 +677,13 @@ function again(id: string, i: number) {
   decks.set(id, d);
 }
 
-export function toProblem(it: Item, inst: string): Problem {
-  const wrong = shuffle([...new Set(it.wrong)].filter((w) => w !== it.a)).slice(0, 3);
+/** A multiple-choice question with up to `nWrong` wrong options. */
+export function toProblem(it: Item, inst: string, nWrong = 3): Problem {
+  const wrong = shuffle([...new Set(it.wrong)].filter((w) => w !== it.a)).slice(0, nWrong);
   const choices = it.fixed ? [it.a, ...wrong] : shuffle([it.a, ...wrong]);
   return {
     inst,
     q: `<div class="mq">${it.q}</div>`,
-    sample: '',
     lhs: '',
     ans: F(0),
     kind: 'choice',
@@ -692,18 +693,7 @@ export function toProblem(it: Item, inst: string): Problem {
   };
 }
 
-function lesson(id: string, inst: string, sources: Source[], sample: string) {
-  return () => {
-    const i = deal(id, sources.length);
-    const s = sources[i];
-    const p = toProblem(typeof s === 'function' ? s() : s, inst);
-    p.sample = `<span class="msamp">${sample}</span>`;
-    p.onMiss = () => again(id, i);
-    return p;
-  };
-}
-
-/** Every bank, for tests and the mixed lesson. */
+/** Every multiple-choice bank. */
 export const BANKS: Record<string, Source[]> = {
   'mus-vocab': VOCAB,
   'mus-mood': MOOD_ITEMS,
@@ -711,27 +701,59 @@ export const BANKS: Record<string, Source[]> = {
   'mus-hist': [...HIST_ITEMS, orderItem, orderItem, orderItem, firstItem, firstItem, firstItem],
   'mus-write': WRITE_ITEMS,
 };
-const ALL = Object.values(BANKS).flat();
 
-/** A written-answer lesson, dealt from a deck like the others. */
-function writtenLesson(id: string, inst: string, items: Written[], sample: string) {
-  return () => {
-    const i = deal(id, items.length);
-    const p = toWritten(items[i], inst);
-    p.sample = `<span class="msamp">${sample}</span>`;
-    p.onMiss = () => again(id, i);
-    return p;
+/** Written questions for the hard versions (no options, you write the answer). */
+export const HARD: Record<string, Written[]> = {
+  'mus-vocab': hardVocab(TERMS, SCENES),
+  'mus-mood': hardMood(MOOD),
+  'mus-func': hardFunc(FUNC_SCENES),
+  'mus-hist': hardHist(FILMS),
+  'mus-write': hardWrite(ANSWERS),
+  'mus-recall': hardRecall(FILMS),
+  'mus-essay': HARD_ESSAYS,
+};
+HARD['mus-mix'] = Object.values(HARD).flat();
+
+/** Easy written lessons come with help: a bank of names, or the list of what to include. */
+const NAMES = [...new Set([...FILMS.map((f) => f.film), ...FILMS.map((f) => f.who)].filter(Boolean))].join(' · ');
+export const EASY_WRITTEN: Record<string, Written[]> = {
+  'mus-recall': RECALL.map((w) => ({ ...w, q: `${w.q}<span class="sub">Names to choose from: ${NAMES}</span>` })),
+  'mus-essay': ESSAYS.map((w) => ({ ...w, q: `${w.q}<span class="sub">Include: ${w.points.map((p) => p.label).join('; ')}.</span>` })),
+};
+const MEDIUM_WRITTEN: Record<string, Written[]> = { 'mus-recall': RECALL, 'mus-essay': ESSAYS };
+
+/** One music lesson: each difficulty deals from its own shuffled deck, and a miss comes back soon. */
+function lesson(id: string, name: string, sample: string): Topic {
+  const choice: Source[] | undefined = id === 'mus-mix' ? Object.values(BANKS).flat() : BANKS[id];
+  return {
+    id,
+    group: GROUP,
+    name,
+    op: '',
+    sample: `<span class="msamp">${sample}</span>`,
+    gen(d: Diff = 'medium') {
+      const written = d === 'hard' ? HARD[id] : d === 'easy' ? EASY_WRITTEN[id] : MEDIUM_WRITTEN[id];
+      const key = `${id}@${d}`;
+      let p: Problem;
+      const i = deal(key, (written ?? choice!).length);
+      if (written) p = toWritten(written[i], d === 'hard' ? 'Write your answer. No options this time.' : 'Write your answer in your own words.');
+      else {
+        const s = choice![i];
+        p = toProblem(typeof s === 'function' ? s() : s, 'Choose the best answer.', d === 'easy' ? 2 : 3);
+      }
+      p.onMiss = () => again(key, i);
+      return p;
+    },
   };
 }
 
 export const MUSIC_TOPICS: Topic[] = [
-  { id: 'mus-vocab', group: GROUP, name: 'Key vocabulary', op: '', gen: lesson('mus-vocab', 'Choose the best answer.', VOCAB, 'Leitmotif? Ostinato? Hit point?') },
-  { id: 'mus-mood', group: GROUP, name: 'Elements & mood', op: '', gen: lesson('mus-mood', 'Choose the best answer.', MOOD_ITEMS, 'Tension or warmth?') },
-  { id: 'mus-func', group: GROUP, name: 'What the music is doing', op: '', gen: lesson('mus-func', 'Choose the best answer.', FUNC_ITEMS, 'Foreshadowing? Setting?') },
-  { id: 'mus-hist', group: GROUP, name: 'History of film scoring', op: '', gen: lesson('mus-hist', 'Choose the best answer.', BANKS['mus-hist'], '1927 → 1933 → 1960 → 1975 → 1982 → 2010') },
-  { id: 'mus-write', group: GROUP, name: 'Element → choice → effect', op: '', gen: lesson('mus-write', 'Choose the best answer.', WRITE_ITEMS, 'Write a strong answer') },
-  { id: 'mus-recall', group: GROUP, name: 'Milestones from memory', op: '', gen: writtenLesson('mus-recall', 'Write your answer. Name the film, composer and year where you can.', RECALL, 'Type it: 1927? 1960? 1982?') },
-  { id: 'mus-essay', group: GROUP, name: 'Written answers', op: '', gen: writtenLesson('mus-essay', 'Write a short answer: name the element, the specific choice, and the effect on the audience.', ESSAYS, 'Element → choice → effect, in your own words') },
-  { id: 'mus-mix', group: GROUP, name: 'Mixed test', op: '', gen: lesson('mus-mix', 'Mixed practice: choose the best answer.', ALL, 'Everything, shuffled') },
+  lesson('mus-vocab', 'Key vocabulary', 'Leitmotif? Ostinato? Hit point?'),
+  lesson('mus-mood', 'Elements & mood', 'Tension or warmth?'),
+  lesson('mus-func', 'What the music is doing', 'Foreshadowing? Setting?'),
+  lesson('mus-hist', 'History of film scoring', '1927 → 1933 → 1960 → 1975 → 1982 → 2010'),
+  lesson('mus-write', 'Element → choice → effect', 'Write a strong answer'),
+  lesson('mus-recall', 'Milestones from memory', 'Type it: 1927? 1960? 1982?'),
+  lesson('mus-essay', 'Written answers', 'Element → choice → effect, in your own words'),
+  lesson('mus-mix', 'Mixed test', 'Everything, shuffled'),
 ];
-

@@ -7,6 +7,14 @@ describe('XP', () => {
     expect(xpBase('sim-sub')).toBeGreaterThan(xpBase('two'));
     expect(xpBase('mus-essay')).toBeGreaterThan(xpBase('mus-vocab'));
   });
+  it('hard is worth more than medium, and medium more than easy, in every lesson', () => {
+    for (const t of TOPICS) {
+      expect(xpBase(t.id, 'medium'), t.id).toBeGreaterThan(xpBase(t.id, 'easy'));
+      expect(xpBase(t.id, 'hard'), t.id).toBeGreaterThan(xpBase(t.id, 'medium'));
+    }
+    expect(xpFor('sim-graph', true, 1, 'hard')).toBe(50);
+    expect(effortBonus('sim-graph', 10000, 'hard')).toBe(50);
+  });
   it('every lesson has its own XP value', () => {
     for (const t of TOPICS) expect(xpBase(t.id), t.id).toBeGreaterThan(0);
   });

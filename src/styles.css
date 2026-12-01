@@ -583,3 +583,16 @@ sub{font-size:.6em}
 .chk{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
 .chk .ok{color:var(--teal)}
 .chk .no{color:var(--bad);font-weight:600}
+
+/* ---------- difficulty ---------- */
+.card{padding:0;gap:0}
+.cmain{display:flex;flex-direction:column;gap:14px;text-align:left;padding:16px 16px 12px;flex:1;width:100%}
+.dpick{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.dpick button{height:32px;font-size:12.5px;font-weight:500;color:var(--ink-2);border-left:1px solid var(--line)}
+.dpick button:first-child{border-left:0}
+.dpick button:hover{background:var(--sunk);color:var(--ink)}
+.dpick button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.dpick button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.dpick .dk{font-weight:700}
+.dchip{display:inline-block;margin-left:8px;font-family:var(--mono);font-size:10.5px;font-weight:500;padding:1px 6px;border:1px solid var(--line-2);color:var(--ink-2);vertical-align:2px}
+.dchip.hard{background:var(--ink);border-color:var(--ink);color:var(--surface)}

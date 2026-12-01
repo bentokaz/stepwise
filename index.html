@@ -35,7 +35,7 @@
     </div>
     <div class="hero">
       <h1>Pick a lesson</h1>
-      <p>Every question is generated fresh. You get two tries, then Stepwise walks you through the working and moves on. Score 5 points to master a lesson. Missing a question after both tries costs a point.</p>
+      <p>Every question is generated fresh. You get two tries, then Stepwise walks you through the working and moves on. Score 5 points to master a lesson. Missing a question after both tries costs a point. Pick easy, medium or hard on each card: harder questions give more XP.</p>
     </div>
     <div id="contSlot"></div>
     <div id="groups" style="display:flex;flex-direction:column;gap:28px"></div>
@@ -46,7 +46,7 @@
 <div class="view" id="practice" hidden>
   <header class="bar">
     <button class="back" id="back" title="All lessons" aria-label="All lessons"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="5" height="5"/><rect x="10.5" y="2.5" width="5" height="5"/><rect x="2.5" y="10.5" width="5" height="5"/><rect x="10.5" y="10.5" width="5" height="5"/></svg></button>
-    <div class="where"><span class="eyebrow" id="grp"></span><span class="t" id="tname"></span></div>
+    <div class="where"><span class="eyebrow" id="grp"></span><span class="t"><span id="tname"></span><span class="dchip" id="dchip"></span></span></div>
     <div class="prog" title="Score"><div class="segs" id="segs"></div><span class="sc tnum" id="scoreTxt">0/5</span></div>
     <div class="mini" title="Streak"><span class="dia dim" id="dia"></span><span class="eyebrow">Streak</span><b class="tnum" id="streak">0</b></div>
     <div class="mini" title="XP"><span class="eyebrow">XP</span><b class="tnum" id="xp">0</b><span class="lvl tnum" id="lvl"></span></div>

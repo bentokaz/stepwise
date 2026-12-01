@@ -10,6 +10,8 @@ export interface Written {
   q: string;
   points: { label: string; any: string[] }[];
   model: string;
+  /** Fewest and most words allowed. */
+  words?: [number, number];
 }
 
 const EFFECT = ['audience', 'feel', 'tension', 'suspense', 'mood', 'nervous', 'scared', 'fear', 'uneas', 'excit', 'urgen', 'emotion', 'sad', 'calm', 'happy', 'danger'];
@@ -259,6 +261,7 @@ export function toWritten(w: Written, inst: string): Problem {
     kind: 'text',
     points: w.points,
     model: w.model,
+    words: w.words,
     work: [
       { l: '', r: '', full: '' },
       { l: '', r: '', why: `A strong answer includes: ${w.points.map((p) => p.label).join('; ')}.`, full: w.model },

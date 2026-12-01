@@ -2,7 +2,8 @@
  * Lessons and their procedural question generators.
  * Every generator picks numbers so the answer is a whole number from −9 to 9.
  */
-import { F, NZ, R, gcd, lcm, pick, type Frac } from './core';
+import { F, NZ, R, gcd, lcm, pick, type Diff, type Frac } from './core';
+import { LEVELS } from './levels';
 import { EQ, FR, MINUS as M, N, V, coef, dec, fDec, fH, graphSVG, o, paren, signed } from './html';
 import { SIM_TOPICS, pairHTML } from './simultaneous';
 import { MUSIC_TOPICS } from '../music/film';
@@ -44,6 +45,8 @@ export interface Problem {
   /** Written answers: the key points it must mention (any one word in each list counts) and a model answer. */
   points?: { label: string; any: string[] }[];
   model?: string;
+  /** Written answers: fewest and most words allowed (4 to any number if not given). */
+  words?: [number, number];
   /** Answer for kind 'pair'. */
   pair?: [Frac, Frac];
   /** Options and the correct index for kind 'choice'. */
@@ -66,7 +69,10 @@ export interface Topic {
   name: string;
   /** Symbol shown after the name, such as × or ÷. */
   op: string;
-  gen(): Problem;
+  /** Fixed picture for the lesson card (used when making a question would use one up). */
+  sample?: string;
+  /** A new question at this difficulty (medium if not given). */
+  gen(d?: Diff): Problem;
 }
 
 const VARS = ['x', 'a', 'n', 'm', 'y', 'k', 'p', 't', 'b', 'w'] as const;
@@ -75,9 +81,8 @@ const St = (why: string, l: string, r: string, op?: string): Step => ({ why, l, 
 
 export const GOAL = 5;
 
-export const TOPICS: Topic[] = [
-  ...MUSIC_TOPICS,
-  ...SIM_TOPICS,
+/** The basic lessons at medium difficulty; easy and hard are in levels.ts. */
+const BASIC: Topic[] = [
   {
     id: 'mul',
     group: 'Equations',
@@ -281,6 +286,12 @@ export const TOPICS: Topic[] = [
   },
 ];
 
+export const TOPICS: Topic[] = [
+  ...MUSIC_TOPICS,
+  ...SIM_TOPICS,
+  ...BASIC.map((t): Topic => ({ ...t, gen: (d: Diff = 'medium') => (d === 'medium' ? t.gen() : LEVELS[t.id][d]()) })),
+];
+
 export const ansHTML = (pr: Problem): string =>
   pr.kind === 'text' && pr.model
     ? pr.model
@@ -322,11 +333,13 @@ export const XP_BASE: Record<string, number> = {
   'sim-elim': 20,
   'sim-graph': 25,
 };
-export const xpBase = (id: string): number => XP_BASE[id] ?? 8;
+/** Harder difficulties multiply the lesson's base XP. */
+export const XP_MULT: Record<Diff, number> = { easy: 0.6, medium: 1, hard: 2 };
+export const xpBase = (id: string, d: Diff = 'medium'): number => Math.max(1, Math.round((XP_BASE[id] ?? 8) * XP_MULT[d]));
 
 /** XP for a correct answer: the lesson's base, a streak bonus on first tries, half on a second try. */
-export function xpFor(id: string, firstTry: boolean, streak: number): number {
-  const b = xpBase(id);
+export function xpFor(id: string, firstTry: boolean, streak: number, d: Diff = 'medium'): number {
+  const b = xpBase(id, d);
   return firstTry ? b + Math.min(streak - 1, 5) * Math.ceil(b / 5) : Math.ceil(b / 2);
 }
 
@@ -338,5 +351,5 @@ export const masteryBonus = (xp: number): number => 50 - (xp % 50);
  * earns extra XP. The first 20 seconds are free; after that +1 XP per 15 active seconds,
  * capped at the lesson's base XP so the most it can do is double a question's value.
  */
-export const effortBonus = (id: string, activeSec: number): number =>
-  Math.min(xpBase(id), Math.floor(Math.max(0, activeSec - 20) / 15));
+export const effortBonus = (id: string, activeSec: number, d: Diff = 'medium'): number =>
+  Math.min(xpBase(id, d), Math.floor(Math.max(0, activeSec - 20) / 15));

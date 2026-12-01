@@ -20,7 +20,7 @@ function collectTech(): TechInfo {
     (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
   const uaData = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
   return {
-    lesson: inPractice ? $('#tname').textContent ?? '' : 'Lessons page',
+    lesson: inPractice ? `${$('#tname').textContent ?? ''} (${$('#dchip').textContent ?? ''})` : 'Lessons page',
     question: inPractice ? (q.querySelector('svg') ? q.querySelector('svg')!.getAttribute('aria-label') ?? 'graph' : (q.textContent ?? '').trim()) : '',
     version: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev',
     browser: browserName(navigator.userAgent),

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { feq, F } from '../src/math/core';
+import { DIFFS, feq, F } from '../src/math/core';
 import { ansHTML, TOPICS } from '../src/math/topics';
 
-const RUNS = 2000;
+const RUNS = 800;
 const whole = (f: { n: number; d: number }) => f.d === 1 && Math.abs(f.n) <= 9;
 
-describe.each(TOPICS.map((t) => [t.id, t] as const))('lesson %s', (_id, topic) => {
+describe.each(TOPICS.flatMap((t) => DIFFS.map((d) => [t.id, d, t] as const)))('lesson %s (%s)', (_id, d, t) => {
+  const topic = { gen: () => t.gen(d) };
   it('gives whole-number answers from −9 to 9 (or a valid option)', () => {
     for (let i = 0; i < RUNS; i++) {
       const p = topic.gen();
@@ -59,11 +60,11 @@ describe('simultaneous equations really solve', () => {
     if (!m) return 0;
     return m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : Number(m[1]);
   };
-  for (const id of ['sim-sub', 'sim-elim', 'sim-graph']) {
-    it(`${id}: the pair satisfies both starting equations`, () => {
+  for (const d of DIFFS) for (const id of ['sim-sub', 'sim-elim', 'sim-graph']) {
+    it(`${id} ${d}: the pair satisfies both starting equations`, () => {
       const topic = TOPICS.find((t) => t.id === id)!;
       for (let i = 0; i < 1000; i++) {
-        const p = topic.gen();
+        const p = topic.gen(d);
         if (p.kind !== 'pair') continue;
         const [x, y] = p.pair!.map((f) => f.n);
         for (const row of p.work[0].rows!) {
@@ -81,29 +82,39 @@ describe('simultaneous equations really solve', () => {
     });
   }
 
-  it('graphs: tables have 4 x values, one input per y, values on the grid, and the crossing shows in both tables', () => {
+  it.each(DIFFS)('graphs (%s): tables have 4 x values, one input per y, values on the grid, and the crossing shows in both tables (medium and easy)', (d) => {
+    let outside = 0;
     const topic = TOPICS.find((t) => t.id === 'sim-graph')!;
     for (let i = 0; i < 1000; i++) {
-      const p = topic.gen();
+      const p = topic.gen(d);
       const t = p.table!;
       expect(t.xs).toHaveLength(4);
       expect((p.q.match(/class="tc"/g) ?? []).length).toBe(8);
-      for (const ys of t.ys) for (const y of ys) expect(Math.abs(y)).toBeLessThanOrEqual(7);
+      for (const ys of t.ys)
+        for (const y of ys) {
+          expect(Number.isInteger(y)).toBe(true);
+          expect(Math.abs(y)).toBeLessThanOrEqual(7);
+        }
       if (p.kind === 'pair') {
         const [x, y] = p.pair!.map((f) => f.n);
         const j = t.xs.indexOf(x);
+        if (d === 'hard' && j < 0) {
+          outside++;
+          continue;
+        }
         expect(j).toBeGreaterThanOrEqual(0);
         expect(t.ys[0][j]).toBe(y);
         expect(t.ys[1][j]).toBe(y);
       } else if (p.correct === 2) expect(t.ys[0]).toEqual(t.ys[1]);
       else t.ys[0].forEach((y, j) => expect(y - t.ys[1][j]).toBe(t.ys[0][0] - t.ys[1][0]));
     }
+    if (d === 'hard') expect(outside).toBeGreaterThan(400);
   });
 
-  it('the multiplier is a real change (never 0 or 1)', () => {
+  it.each(DIFFS)('the multiplier is a real change, never 0 or 1 (%s)', (d) => {
     const topic = TOPICS.find((t) => t.id === 'sim-mult')!;
     for (let i = 0; i < 500; i++) {
-      const p = topic.gen();
+      const p = topic.gen(d);
       expect(feq(p.ans, F(0))).toBe(false);
       expect(feq(p.ans, F(1))).toBe(false);
     }

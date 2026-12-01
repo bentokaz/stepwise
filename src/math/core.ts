@@ -1,5 +1,9 @@
 /** Exact rational numbers and small random helpers used by the question generators. */
 
+export const DIFFS = ['easy', 'medium', 'hard'] as const;
+export type Diff = (typeof DIFFS)[number];
+export const DIFF_NAME: Record<Diff, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+
 export interface Frac {
   n: number;
   d: number;

@@ -1,9 +1,9 @@
 /** The practice screen: question, two tries, scoring, keypad, tools tabs and the "lesson mastered" dialog. */
-import { F, feq, pick } from '../math/core';
+import { DIFFS, DIFF_NAME, F, feq, pick } from '../math/core';
 import { FR, MINUS, o } from '../math/html';
 import { clean, parseAnswer } from '../math/parse';
 import { GOAL, TOPICS, effortBonus, findTopic, masteryBonus, topicName, xpFor, type Problem } from '../math/topics';
-import { S, progress, save } from '../state';
+import { S, diffOf, progress, save, setDiff } from '../state';
 import { $, $$, reduceMotion, replayClass } from './dom';
 import { bigWin, burstAt, confettiRain, floatXP } from './fx';
 import { checkUnlocks, currentScreen, levelLabel, type Reward } from './rewards';
@@ -62,6 +62,9 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
     const t = topic();
     $('#grp').textContent = t.group;
     $('#tname').textContent = topicName(t);
+    const chip = $('#dchip');
+    chip.textContent = DIFF_NAME[diffOf()];
+    chip.className = `dchip ${diffOf()}`;
     renderStats(false);
   }
   function setNum(sel: string, v: number, animate: boolean) {
@@ -356,7 +359,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   function newQ(first = false) {
     const load = () => {
       let np: Problem;
-      do np = topic().gen();
+      do np = topic().gen(diffOf());
       while (P && np.q === P.q);
       P = np;
       attempt = 1;
@@ -432,10 +435,13 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   function readTyped(): { right: boolean; shown: string } | null {
     if (mode() === 'text') {
       const raw = txt.value.trim();
-      if (raw.split(/\s+/).length < 4) {
+      const n = raw ? raw.split(/\s+/).length : 0;
+      const [lo, hi] = P!.words ?? [4, Infinity];
+      if (n < lo || n > hi) {
         txt.focus();
         replayClass(txt, 'shake');
-        msg('nudge', '<span>Write at least a full sentence. That didn’t use a try.</span>');
+        const why = n > hi ? `Keep it to ${hi} words or fewer.` : lo <= 2 ? 'Type your answer first.' : `Write at least ${lo} words.`;
+        msg('nudge', `<span>${why} That didn’t use a try.</span>`);
         return null;
       }
       const found = findPoints(raw);
@@ -511,8 +517,9 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
     S.best = Math.max(S.best, S.streak);
     s.best = Math.max(s.best, S.streak);
     const firstTry = attempt === 1;
-    const effort = effortBonus(S.topic, activeSec);
-    const gain = xpFor(S.topic, firstTry, S.streak) + effort;
+    const d = diffOf();
+    const effort = effortBonus(S.topic, activeSec, d);
+    const gain = xpFor(S.topic, firstTry, S.streak, d) + effort;
     const xpBefore = S.xp;
     S.xp += gain;
     s.xp += gain;
@@ -706,7 +713,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
       }),
   );
   function renderExample() {
-    const t = topic(), e = t.gen(), ex = $('#ex');
+    const t = topic(), e = t.gen(diffOf()), ex = $('#ex');
     ex.innerHTML = `<div class="ex-q"><div class="qm">${e.table ? e.sample : e.q}</div><div class="inx"><span class="eyebrow">Example</span><br>${e.inst}</div><button class="btn ghost sm" id="anotherEx">New example</button></div>`;
     ex.appendChild(walkthrough(e, { mode: 'example' }));
     $('#anotherEx').onclick = renderExample;
@@ -732,7 +739,9 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   /* ---------- lesson mastered ---------- */
   function showDone() {
     const s = progress();
-    $('#doneTitle').textContent = topicName(topic());
+    $('#doneTitle').textContent = `${topicName(topic())} · ${DIFF_NAME[diffOf()]}`;
+    const up = DIFFS[DIFFS.indexOf(diffOf()) + 1];
+    $('#nextTopic').textContent = up ? `Try ${DIFF_NAME[up].toLowerCase()} →` : 'Next lesson →';
     $('#dAcc').textContent = Math.round((s.right / s.total) * 100) + '%';
     $('#dStreak').textContent = String(s.best);
     $('#dXp').textContent = String(s.xp);
@@ -761,6 +770,11 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   };
   $('#nextTopic').onclick = () => {
     overlay.hidden = true;
+    const up = DIFFS[DIFFS.indexOf(diffOf()) + 1];
+    if (up) {
+      setDiff(S.topic, up);
+      return open(S.topic);
+    }
     const i = TOPICS.findIndex((t) => t.id === S.topic);
     go(TOPICS[(i + 1) % TOPICS.length].id);
   };
@@ -774,7 +788,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   function canLeave(leave: () => void): boolean {
     if (!midLesson()) return true;
     const s = progress();
-    $('#leaveText').innerHTML = `You're on <b>${fmtPts(s.pts)}/${GOAL}</b> in <b>${topicName(topic())}</b>. ${
+    $('#leaveText').innerHTML = `You're on <b>${fmtPts(s.pts)}/${GOAL}</b> in <b>${topicName(topic())} (${DIFF_NAME[diffOf()]})</b>. ${
       GOAL - s.pts <= 2 ? 'You’re nearly there. ' : ''
     }${s.pts > 0 ? 'If you leave now, this lesson’s score goes back to 0.' : 'Finish it now while it’s fresh.'}`;
     onLeave = leave;

@@ -4,7 +4,7 @@
  * multiplied equations noted like {(1) × 5}, back-substitution, a check with ✓, then the solution pair.
  * Solutions are whole numbers.
  */
-import { F, NZ, R, lcm, pick, type Frac } from './core';
+import { F, NZ, R, lcm, pick, type Diff, type Frac } from './core';
 import { EQ, MINUS as M, N, V, fH, o, paren } from './html';
 import type { Problem, Row, Step, Topic } from './topics';
 import { stepsHTML } from './workhtml';
@@ -43,21 +43,28 @@ const checkLine = (a: number, b: number, c: number, x: number, y: number) =>
 
 /* ---------------- substitution ---------------- */
 
-function substitution(): Problem {
+/** Easy: y = …, small positive numbers. Hard: neither letter is the subject, so (1) must be rearranged first. */
+function substitution(d: Diff = 'medium'): Problem {
+  const easy = d === 'easy', hard = d === 'hard';
   for (;;) {
-    const v = [R(-6, 6), R(-6, 6)];
-    const si = pick([1, 1, 0]); // index of the subject variable in (1): usually y
+    const v = easy ? [R(1, 6), R(1, 6)] : hard ? [R(-9, 9), R(-9, 9)] : [R(-6, 6), R(-6, 6)];
+    const si = easy ? 1 : pick([1, 1, 0]); // index of the subject variable in (1): usually y
     const ti = 1 - si;
     const s = XY[si], t = XY[ti];
-    const m = NZ(-4, 4);
+    const m = easy ? R(1, 3) : hard ? NZ(-5, 5) : NZ(-4, 4);
     const k = v[si] - m * v[ti];
-    const co = [NZ(-5, 5), NZ(-5, 5)];
+    const co = easy ? [R(1, 4), 1] : hard ? [NZ(-9, 9, [-1, 0, 1]), NZ(-9, 9, [-1, 0, 1])] : [NZ(-5, 5), NZ(-5, 5)];
     const A = co[ti] + co[si] * m;
     const c = co[0] * v[0] + co[1] * v[1];
-    if (Math.abs(k) > 12 || A === 0 || Math.abs(c) > 40 || (v[0] === 0 && v[1] === 0)) continue;
+    if (Math.abs(k) > (hard ? 20 : 12) || A === 0 || Math.abs(c) > (hard ? 99 : 40) || (v[0] === 0 && v[1] === 0)) continue;
+    // hard: (1) is given as a multiple of "subject − m·other = k"
+    const sc = hard ? pick([2, 3, -2, -3]) : 1;
+    const g1 = [0, 1].map((i) => (i === si ? sc : -sc * m));
+    if (hard && (Math.abs(sc * m) > 12 || Math.abs(sc * k) > 40)) continue;
+    const from = hard ? '(3)' : '(1)';
     const csk = co[si] * k;
     const sub = join([[m, V(t)], [k, '']]);
-    const eq1 = `${V(s)}${EQ}${sub}`;
+    const eq1 = hard ? `${lin(g1[0], g1[1])}${EQ}${N(sc * k)}` : `${V(s)}${EQ}${sub}`;
     const eq2 = `${lin(co[0], co[1])}${EQ}${N(c)}`;
 
     const subbed = join([0, 1].map((i): [number, string] => (i === si ? [co[si], `(${sub})`] : [co[ti], V(t)])));
@@ -69,12 +76,23 @@ function substitution(): Problem {
         l: '',
         r: '',
         rows: [
-          { l: V(s), r: sub, tag: '…. (1)' },
+          hard ? { l: lin(g1[0], g1[1]), r: N(sc * k), tag: '…. (1)' } : { l: V(s), r: sub, tag: '…. (1)' },
           { l: lin(co[0], co[1]), r: N(c), tag: '…. (2)' },
         ],
       },
-      St(`Equation (1) has ${V(s)} as the subject, so substitute (1) into (2). Keep the brackets around the expression.`, { l: subbed, r: N(c) }),
     ];
+    if (hard)
+      work.push(
+        St(`Rearrange (1) to make ${V(s)} the subject: move the ${V(t)} term across, then divide everything by ${N(sc)}.`, {
+          rows: [
+            { l: join([[sc, V(s)]]), r: join([[sc * m, V(t)], [sc * k, '']]) },
+            { l: `∴ ${V(s)}`, r: sub, tag: '…. (3)' },
+          ],
+        }),
+      );
+    work.push(
+      St(`Equation ${from} has ${V(s)} as the subject, so substitute ${from} into (2). Keep the brackets around the expression.`, { l: subbed, r: N(c) }),
+    );
     if (co[si] !== 1) work.push(St('Expand the brackets.', { l: `∴ ${expanded}`, r: N(c) }));
     if (expanded !== collected) work.push(St('Collect like terms.', { l: `∴ ${collected}`, r: N(c) }));
     if (csk !== 0)
@@ -87,7 +105,7 @@ function substitution(): Problem {
       );
     if (A !== 1) work.push(St(`Divide both sides by ${N(A)}.`, { l: `∴ ${V(t)}`, r: N(v[ti]), op: `÷ ${paren(A)}` }));
     work.push(
-      St(`Substitute ${V(t)} = ${N(v[ti])} back into (1) to find ${V(s)}.`, {
+      St(`Substitute ${V(t)} = ${N(v[ti])} back into ${from} to find ${V(s)}.`, {
         rows: [
           { l: V(s), r: join([[m, `(${N(v[ti])})`], [k, '']]) },
           { l: `∴ ${V(s)}`, r: N(v[si]) },
@@ -97,7 +115,7 @@ function substitution(): Problem {
       solutionStep(v[0], v[1]),
     );
     return {
-      inst: 'Solve simultaneously by substitution.',
+      inst: hard ? 'Solve simultaneously by substitution. Rearrange one equation first.' : 'Solve simultaneously by substitution.',
       q: system(eq1, eq2),
       lhs: '',
       ans: F(v[0]),
@@ -110,21 +128,24 @@ function substitution(): Problem {
 
 /* ---------------- elimination ---------------- */
 
-function elimination(): Problem {
+/** Easy: just add. Hard: rearrange (2) first, then both equations need multiplying. */
+function elimination(d: Diff = 'medium'): Problem {
+  const easy = d === 'easy', hard = d === 'hard';
   for (;;) {
-    const v = [R(-6, 6), R(-6, 6)];
-    const ei = pick([1, 1, 0]); // variable to eliminate: usually y
+    const v = easy ? [R(1, 6), R(1, 6)] : hard ? [R(-9, 9), R(-9, 9)] : [R(-6, 6), R(-6, 6)];
+    const ei = easy ? 1 : pick([1, 1, 0]); // variable to eliminate: usually y
     const ui = 1 - ei;
-    const c1 = [NZ(-5, 5), NZ(-5, 5)];
-    const c2 = [NZ(-5, 5), NZ(-5, 5)];
-    if (Math.random() < 0.3) c2[ei] = -c1[ei]; // already opposite: just add
+    const c1 = easy ? [R(1, 4), R(1, 4)] : hard ? [NZ(-9, 9), NZ(-9, 9)] : [NZ(-5, 5), NZ(-5, 5)];
+    const c2 = easy ? [R(1, 4), R(1, 4)] : hard ? [NZ(-9, 9), NZ(-9, 9)] : [NZ(-5, 5), NZ(-5, 5)];
+    if (easy || (!hard && Math.random() < 0.3)) c2[ei] = -c1[ei]; // already opposite: just add
     const det = c1[0] * c2[1] - c1[1] * c2[0];
     if (det === 0 || (v[0] === 0 && v[1] === 0)) continue;
     const p1 = c1[ei], p2 = c2[ei], L = lcm(Math.abs(p1), Math.abs(p2));
     const m1 = L / Math.abs(p1);
     const m2 = (Math.sign(p1) === Math.sign(p2) ? -1 : 1) * (L / Math.abs(p2));
     const r1 = c1[0] * v[0] + c1[1] * v[1], r2 = c2[0] * v[0] + c2[1] * v[1];
-    if (m1 > 4 || Math.abs(m2) > 5 || Math.abs(r1) > 40 || Math.abs(r2) > 40) continue;
+    if (hard ? m1 > 9 || Math.abs(m2) > 9 || Math.abs(r1) > 99 || Math.abs(r2) > 99 : m1 > 4 || Math.abs(m2) > 5 || Math.abs(r1) > 40 || Math.abs(r2) > 40) continue;
+    if (hard && (m1 === 1 || Math.abs(m2) === 1)) continue;
     const U = m1 * c1[ui] + m2 * c2[ui], RHS = m1 * r1 + m2 * r2;
     const e = XY[ei], u = XY[ui];
 
@@ -134,10 +155,12 @@ function elimination(): Problem {
         r: '',
         rows: [
           { l: lin(c1[0], c1[1]), r: N(r1), tag: '…. (1)' },
-          { l: lin(c2[0], c2[1]), r: N(r2), tag: '…. (2)' },
+          hard ? { l: join([[c2[0], V('x')]]), r: join([[r2, ''], [-c2[1], V('y')]]), tag: '…. (2)' } : { l: lin(c2[0], c2[1]), r: N(r2), tag: '…. (2)' },
         ],
       },
     ];
+    if (hard)
+      work.push(St(`Rearrange (2) so ${V('x')} and ${V('y')} are both on the left, like (1).`, { rows: [{ l: lin(c2[0], c2[1]), r: N(r2), tag: '…. (2)' }] }));
     let la = '(1)', lb = '(2)';
     if (m1 !== 1 || m2 !== 1) {
       const rows: Row[] = [];
@@ -173,8 +196,11 @@ function elimination(): Problem {
     if (c1[ei] !== 1) work.push(St(`Divide both sides by ${N(c1[ei])}.`, { l: `∴ ${V(e)}`, r: N(v[ei]), op: `÷ ${paren(c1[ei])}` }));
     work.push(St('Check the pair in equation (2).', { full: checkLine(c2[0], c2[1], r2, v[0], v[1]) }), solutionStep(v[0], v[1]));
     return {
-      inst: 'Solve simultaneously by elimination.',
-      q: system(`${lin(c1[0], c1[1])}${EQ}${N(r1)}`, `${lin(c2[0], c2[1])}${EQ}${N(r2)}`),
+      inst: hard ? 'Solve simultaneously by elimination. Rearrange first, then multiply both equations.' : 'Solve simultaneously by elimination.',
+      q: system(
+        `${lin(c1[0], c1[1])}${EQ}${N(r1)}`,
+        hard ? `${join([[c2[0], V('x')]])}${EQ}${join([[r2, ''], [-c2[1], V('y')]])}` : `${lin(c2[0], c2[1])}${EQ}${N(r2)}`,
+      ),
       lhs: '',
       ans: F(v[0]),
       kind: 'pair',
@@ -186,12 +212,15 @@ function elimination(): Problem {
 
 /* ---------------- choosing the multiplier ---------------- */
 
-function multiplier(): Problem {
+/** Easy: small positive numbers. Hard: work out for yourself what the coefficient has to become. */
+function multiplier(d: Diff = 'medium'): Problem {
+  if (d === 'hard') return hardMultiplier();
+  const easy = d === 'easy';
   for (;;) {
-    const co = [NZ(-6, 6), NZ(-6, 6)];
-    const c = R(-12, 12);
-    const vi = pick([0, 1]);
-    const m = NZ(-5, 5, [0, 1]);
+    const co = easy ? [R(1, 6), R(1, 6)] : [NZ(-6, 6), NZ(-6, 6)];
+    const c = easy ? R(1, 12) : R(-12, 12);
+    const vi = easy ? 0 : pick([0, 1]);
+    const m = easy ? R(2, 5) : NZ(-5, 5, [0, 1]);
     const T = co[vi] * m;
     if (Math.abs(T) > 30) continue;
     const eq = `${lin(co[0], co[1])}${EQ}${N(c)}`;
@@ -214,6 +243,35 @@ function multiplier(): Problem {
       ],
     };
   }
+}
+
+function hardMultiplier(): Problem {
+  const ei = pick([0, 1]), e = V(XY[ei]);
+  const m = NZ(-5, 5, [0, 1]);
+  const c1 = [NZ(-6, 6), NZ(-6, 6)], c2 = [NZ(-9, 9), NZ(-9, 9)];
+  c2[ei] = -m * c1[ei];
+  const r1 = R(-15, 15), r2 = R(-15, 15), T = m * c1[ei];
+  return {
+    inst: `What do you multiply (1) by, so that <b>adding</b> it to (2) eliminates ${e}?`,
+    q: system(`${lin(c1[0], c1[1])}${EQ}${N(r1)}`, `${lin(c2[0], c2[1])}${EQ}${N(r2)}`),
+    lhs: 'Multiply by',
+    ans: F(m),
+    work: [
+      {
+        l: '',
+        r: '',
+        rows: [
+          { l: lin(c1[0], c1[1]), r: N(r1), tag: '…. (1)' },
+          { l: lin(c2[0], c2[1]), r: N(r2), tag: '…. (2)' },
+        ],
+      },
+      St(`The coefficient of ${e} in (2) is ${N(c2[ei])}. To cancel when you add, (1) needs the same size but opposite sign: ${N(T)}.`, {
+        full: `${N(T)} ÷ ${paren(c1[ei])}${EQ}${N(m)}`,
+      }),
+      St(`Multiply every term of (1) by ${N(m)}.`, { rows: [{ l: lin(m * c1[0], m * c1[1]), r: N(m * r1), tag: `(3) {(1) × ${paren(m)}}` }] }),
+      St(`Adding (3) to (2) removes ${e}, so the multiplier is ${N(m)}.`, { full: N(m) }),
+    ],
+  };
 }
 
 /* ---------------- graphing (table of values) ---------------- */
@@ -277,12 +335,12 @@ function tableWhy(ln: Line, label: string, x: number): string {
   return `Make a table of values for ${label}: substitute each ${V('x')} value and solve for ${V('y')}. For example, when ${V('x')}${EQ}${N(x)}: ${join([[a, sub], [b, V('y')]])}${EQ}${N(c)}, so ${V('y')}${EQ}${N(y)}.`;
 }
 
-function tableProblem(a: Line, b: Line, xs: number[], dashed: boolean, finish: Pick<Problem, 'kind' | 'pair' | 'choices' | 'correct' | 'ans'> & { steps: Step[]; inst2: string; hit?: [number, number] }): Problem {
+function tableProblem(a: Line, b: Line, xs: number[], dashed: boolean, finish: Pick<Problem, 'kind' | 'pair' | 'choices' | 'correct' | 'ans'> & { steps: Step[]; inst?: string; inst2: string; hit?: [number, number] }): Problem {
   const ex = xs.find((x) => x !== 0) ?? xs[0];
   const blk = (ln: Line, li: number, cls: string) =>
     `<div class="tblk"><div class="teq"><span class="key ${cls}"></span>${lineEq(ln)}${lbl(`(${li + 1})`)}</div>${valueTable(ln, xs, li, true)}</div>`;
   return {
-    inst: 'Step 1 of 3: complete the table of values for each equation.',
+    inst: finish.inst ?? 'Step 1 of 3: complete the table of values for each equation.',
     inst2: finish.inst2,
     q: `<div class="gq tq">${plotSVG(a, b, xs, dashed)}<div class="tside">${blk(a, 0, 'c1')}${blk(b, 1, 'c2')}</div></div>`,
     sample: system(lineEq(a), lineEq(b)),
@@ -309,30 +367,46 @@ function tableProblem(a: Line, b: Line, xs: number[], dashed: boolean, finish: P
 const xsFrom = (start: number) => [start, start + 1, start + 2, start + 3];
 const fits = (ln: Line, xs: number[]) => xs.every((x) => Math.abs(yAt(ln, x)) <= LIM - 1) && Math.abs(ln.k) <= LIM;
 
-function graphing(): Problem {
-  const roll = Math.random();
-  const slopes = [-3, -2, -1, 1, 2, 3];
+/**
+ * Easy: y = mx + c, x from 0 to 3, always one crossing.
+ * Hard: both equations need rearranging for y, gradients can be halves, x goes up in 2s,
+ * and the crossing is often outside the tables, so the lines have to be extended.
+ */
+const HARD_INST = 'Step 1 of 3: complete the tables. Rearrange each equation for y first.';
+function graphing(d: Diff = 'medium'): Problem {
+  const easy = d === 'easy', hard = d === 'hard';
+  const roll = easy ? 0 : Math.random();
+  const slopes = easy ? [-1, 1, 2] : [-3, -2, -1, 1, 2, 3];
   if (roll < 0.8) {
+    const outside = hard && Math.random() < 0.65;
     for (;;) {
-      const start = R(-2, 1);
-      const xs = xsFrom(start);
-      const x0 = R(start, start + 3), y0 = R(-5, 5);
-      const m1 = pick(slopes), m2 = pick(slopes);
+      const start = easy ? 0 : hard ? pick([-6, -4, -2, 0]) : R(-2, 1);
+      const xs = hard ? [0, 2, 4, 6].map((n) => start + n) : xsFrom(start);
+      const x0 = hard ? 2 * R(-3, 3) : R(start, start + 3), y0 = easy ? R(0, 6) : R(-5, 5);
+      const pool = hard ? [-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2] : slopes;
+      const m1 = pick(pool), m2 = pick(pool);
       const a: Line = { m: m1, k: y0 - m1 * x0 }, b: Line = { m: m2, k: y0 - m2 * x0 };
       if (m1 === m2 || !fits(a, xs) || !fits(b, xs)) continue;
-      if (Math.random() < 0.35) b.std = toStd(b, pick([1, -1]));
+      const inTable = xs.includes(x0);
+      if (hard && inTable === outside) continue;
+      if (hard) for (const ln of [a, b]) ln.std = toStd(ln, pick(Number.isInteger(ln.m) ? [2, -2, 3, -3] : [2, -2, 4, -4]));
+      else if (!easy && Math.random() < 0.35) b.std = toStd(b, pick([1, -1]));
       const check = (ln: Line) =>
         ln.std ? checkLine(ln.std[0], ln.std[1], ln.std[2], x0, y0) : `${N(y0)}${EQ}${join([[ln.m, `(${N(x0)})`], [ln.k, '']])} ✓`;
       return tableProblem(a, b, xs, false, {
-        inst2: 'Step 3 of 3: where do the lines cross?',
+        inst: hard ? HARD_INST : undefined,
+        inst2: inTable ? 'Step 3 of 3: where do the lines cross?' : 'Step 3 of 3: where do the lines cross? It’s outside your tables.',
         ans: F(x0),
         kind: 'pair',
         pair: [F(x0), F(y0)],
         hit: [x0, y0],
         steps: [
-          St(`The lines cross at (${N(x0)}, ${N(y0)}). Both tables give ${V('y')}${EQ}${N(y0)} when ${V('x')}${EQ}${N(x0)}.`, {
-            full: `(${N(x0)}, ${N(y0)})`,
-          }),
+          St(
+            inTable
+              ? `The lines cross at (${N(x0)}, ${N(y0)}). Both tables give ${V('y')}${EQ}${N(y0)} when ${V('x')}${EQ}${N(x0)}.`
+              : `The tables don’t share a point, so extend the lines past them. They cross at (${N(x0)}, ${N(y0)}).`,
+            { full: `(${N(x0)}, ${N(y0)})` },
+          ),
           St('Check the point in both equations.', {
             full: `${check(a)}<span class="tag">(1)</span><br>${check(b)}<span class="tag">(2)</span>`,
           }),
@@ -349,8 +423,12 @@ function graphing(): Problem {
       const m = pick(slopes);
       const a: Line = { m, k: R(-5, 5) }, b: Line = { m, k: R(-5, 5) };
       if (a.k === b.k || !fits(a, xs) || !fits(b, xs)) continue;
-      if (Math.random() < 0.35) b.std = toStd(b, pick([1, -1]));
+      if (hard) {
+        a.std = toStd(a, pick([2, -2, 3]));
+        b.std = toStd(b, pick([-1, 4, -3]));
+      } else if (Math.random() < 0.35) b.std = toStd(b, pick([1, -1]));
       return tableProblem(a, b, xs, false, {
+        inst: hard ? HARD_INST : undefined,
         inst2,
         ans: F(0),
         kind: 'choice',
@@ -371,7 +449,9 @@ function graphing(): Problem {
     if (!fits(a, xs)) continue;
     const scale = pick([2, -2, 3]);
     const b: Line = { m: a.m, k: a.k, std: toStd(a, scale) };
+    if (hard) a.std = toStd(a, pick([-1, 4, -3]));
     return tableProblem(a, b, xs, true, {
+      inst: hard ? HARD_INST : undefined,
       inst2,
       ans: F(0),
       kind: 'choice',
@@ -397,16 +477,15 @@ const WRONG_REASONS = [
   `Divide both sides by ${V('x')}.`,
 ];
 
-function explain(): Problem {
+/** Easy: wrong options are clearly wrong. Hard: longer solutions, and every wrong option is a real step from the same solution. */
+function explain(d: Diff = 'medium'): Problem {
   for (;;) {
-    const base = pick([substitution, elimination])();
+    const base = pick([substitution, elimination])(d);
     const candidates = base.work.map((_, i) => i).filter((i) => i > 0 && i < base.work.length - 1);
     const idx = pick(candidates);
     const right = base.work[idx].why!;
-    const pool = [
-      ...base.work.filter((st, i) => i > 0 && i !== idx && st.why && st.why !== right).map((st) => st.why!),
-      ...WRONG_REASONS,
-    ];
+    const real = base.work.filter((st, i) => i > 0 && i !== idx && st.why && st.why !== right).map((st) => st.why!);
+    const pool = d === 'easy' ? [...WRONG_REASONS] : d === 'hard' ? real : [...real, ...WRONG_REASONS];
     const wrong: string[] = [];
     for (const w of pool.sort(() => Math.random() - 0.5)) if (!wrong.includes(w) && wrong.length < 3) wrong.push(w);
     if (wrong.length < 3) continue;
