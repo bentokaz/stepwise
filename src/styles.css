@@ -596,3 +596,44 @@ sub{font-size:.6em}
 .dpick .dk{font-weight:700}
 .dchip{display:inline-block;margin-left:8px;font-family:var(--mono);font-size:10.5px;font-weight:500;padding:1px 6px;border:1px solid var(--line-2);color:var(--ink-2);vertical-align:2px}
 .dchip.hard{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+
+/* ---------- archive ---------- */
+.gh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.gh .linkbtn{font-size:12.5px;color:var(--ink-2)}
+.arch{border-top:1px solid var(--line-2)}
+.arch summary{cursor:pointer;padding:16px 0;font-weight:600;font-size:16px}
+.arch summary .tnum{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-left:4px}
+.arch summary .sub{font-weight:400;font-size:13px;color:var(--ink-2);margin-left:12px}
+.archin{display:flex;flex-direction:column;gap:28px;padding-bottom:8px}
+.mq .vsys{font-family:var(--math);display:inline-block;margin-bottom:.4em}
+
+/* ---------- cloud save ---------- */
+.cstate{font-family:var(--mono);font-size:12px}
+.cloud-card{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto}
+#cloudBody{display:flex;flex-direction:column;gap:14px}
+#cloudBody .drow{margin:0}
+.ccode{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line-2);padding:12px 14px;flex-wrap:wrap}
+.ccode b{font-family:var(--mono);font-size:clamp(16px,4.4vw,21px);letter-spacing:.04em;user-select:all}
+.leave-card .cnote{font-size:13px}
+.cjoin{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.cjoin div{display:flex;gap:8px}
+.cjoin input{flex:1;min-width:0;height:38px;border:1.5px solid var(--line-2);border-radius:var(--r);background:var(--surface);color:var(--ink);font-family:var(--mono);font-size:15px;padding:0 10px;text-transform:uppercase;outline:0}
+.cjoin input:focus{border-color:var(--teal)}
+.leave-card .cerr{color:var(--bad);font-size:14px}
+.mq{max-height:100cqh;overflow:auto}
+/* phone header: the score number is enough, so the lesson name and every button fit */
+@media (max-width:640px){
+  .bar{gap:6px;padding-left:10px;padding-right:10px}
+  .bar .segs,.bar .lvl,.bar .mini .eyebrow{display:none}
+  .bar .prog{flex:0 0 auto;min-width:0}
+  .bar .where{flex:1 1 0}
+  .bar .where .t{font-size:13px}
+  .bar .fbtn{padding:0 7px}
+  .dchip{margin-left:5px}
+  .choice{font-size:12.5px;padding:5px 9px;line-height:1.25}
+  .arow .choices:not([hidden]){gap:5px}
+}
+.where .t{display:flex;align-items:center;min-width:0}
+#tname{overflow:hidden;text-overflow:ellipsis}
+.dchip{flex:none}
+@media (max-width:640px){.bar .bbtn .bbslot,.bar .bbtn .bbn{display:inline-block}}

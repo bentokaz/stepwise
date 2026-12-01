@@ -693,6 +693,14 @@ export function toProblem(it: Item, inst: string, nWrong = 3): Problem {
   };
 }
 
+/** Deals the next item of a deck and makes a question from it; a miss brings it back soon. */
+export function dealt<T>(key: string, items: T[], make: (x: T) => Problem): Problem {
+  const i = deal(key, items.length);
+  const p = make(items[i]);
+  p.onMiss = () => again(key, i);
+  return p;
+}
+
 /** Every multiple-choice bank. */
 export const BANKS: Record<string, Source[]> = {
   'mus-vocab': VOCAB,
@@ -734,15 +742,8 @@ function lesson(id: string, name: string, sample: string): Topic {
     gen(d: Diff = 'medium') {
       const written = d === 'hard' ? HARD[id] : d === 'easy' ? EASY_WRITTEN[id] : MEDIUM_WRITTEN[id];
       const key = `${id}@${d}`;
-      let p: Problem;
-      const i = deal(key, (written ?? choice!).length);
-      if (written) p = toWritten(written[i], d === 'hard' ? 'Write your answer. No options this time.' : 'Write your answer in your own words.');
-      else {
-        const s = choice![i];
-        p = toProblem(typeof s === 'function' ? s() : s, 'Choose the best answer.', d === 'easy' ? 2 : 3);
-      }
-      p.onMiss = () => again(key, i);
-      return p;
+      if (written) return dealt(key, written, (w) => toWritten(w, d === 'hard' ? 'Write your answer. No options this time.' : 'Write your answer in your own words.'));
+      return dealt(key, choice!, (s) => toProblem(typeof s === 'function' ? s() : s, 'Choose the best answer.', d === 'easy' ? 2 : 3));
     },
   };
 }

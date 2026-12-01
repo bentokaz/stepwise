@@ -1,7 +1,7 @@
 /** Lessons page: one card per lesson with a sample question and progress. */
 import { GOAL, TOPICS, topicName, xpBase } from '../math/topics';
 import { DIFFS, DIFF_NAME, type Diff } from '../math/core';
-import { S, diffOf, progress, setDiff } from '../state';
+import { S, diffOf, progress, save, setDiff } from '../state';
 import { $ } from './dom';
 import { currentTitle, levelLabel } from './rewards';
 import { sfx } from './sound';
@@ -9,6 +9,8 @@ import { sfx } from './sound';
 export const fmtPts = (p: number): string => (Number.isInteger(p) ? String(p) : p.toFixed(1));
 const ticks = (p: number) =>
   [0, 1, 2, 3, 4].map((i) => `<i><b style="width:${Math.max(0, Math.min(1, p - i)) * 100}%"></b></i>`).join('');
+
+let archOpen = false;
 
 export function renderMenu(): void {
   $('#mXp').textContent = String(S.xp);
@@ -22,11 +24,10 @@ export function renderMenu(): void {
       ? `<button class="cont" data-id="${last.id}"><span class="eyebrow" style="color:var(--on-dark)">Continue</span><span class="nm">${topicName(last)} · ${DIFF_NAME[diffOf(last.id)]}</span><span class="tnum" style="font-family:var(--mono);font-size:12px">${fmtPts(ls.pts)}/${GOAL}</span><span class="go">Resume →</span></button>`
       : '';
 
+  const isOld = (g: string) => (S.archived ?? []).includes(g);
   const groups = [...new Set(TOPICS.map((t) => t.group))];
-  $('#groups').innerHTML = groups
-    .map(
-      (g) =>
-        `<section class="group"><span class="eyebrow">${g}</span><div class="cards">${TOPICS.filter((t) => t.group === g)
+  const section = (g: string) =>
+        `<section class="group"><div class="gh"><span class="eyebrow">${g}</span><button type="button" class="linkbtn" data-arch="${g}">${isOld(g) ? 'Bring back' : 'Archive'}</button></div><div class="cards">${TOPICS.filter((t) => t.group === g)
           .map((t) => {
             const d = diffOf(t.id), s = progress(t.id);
             const sample = () => {
@@ -44,9 +45,15 @@ export function renderMenu(): void {
               <div class="cf"><span class="ticks">${ticks(s.pts)}</span><span class="xpv" title="XP per question">${xpBase(t.id, d)} XP</span><span class="st tnum">${s.done ? 'Mastered' : s.pts ? `${fmtPts(s.pts)}/${GOAL}` : 'Start'}</span></div></button>
               <div class="dpick" role="group" aria-label="Difficulty for ${t.name}">${picker}</div></div>`;
           })
-          .join('')}</div></section>`,
-    )
-    .join('');
+          .join('')}</div></section>`;
+  const old = groups.filter(isOld);
+  $('#groups').innerHTML =
+    groups.filter((g) => !isOld(g)).map(section).join('') +
+    (old.length
+      ? `<details class="arch"${archOpen ? ' open' : ''}><summary>Archive <span class="tnum">${old.length}</span><span class="sub">Finished tests. You can still practise them.</span></summary><div class="archin">${old.map(section).join('')}</div></details>`
+      : '');
+  const det = document.querySelector<HTMLDetailsElement>('.arch');
+  if (det) det.ontoggle = () => (archOpen = det.open);
 }
 
 export function initMenu(go: (hash: string) => void): void {
@@ -58,6 +65,15 @@ export function initMenu(go: (hash: string) => void): void {
       sfx.tap();
       renderMenu();
       document.querySelector<HTMLElement>(`[data-set="${set}"][data-diff="${diff}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const ar = (e.target as Element).closest<HTMLElement>('[data-arch]');
+    if (ar) {
+      const g = ar.dataset.arch!, list = S.archived ?? [];
+      S.archived = list.includes(g) ? list.filter((x) => x !== g) : [...list, g];
+      save();
+      sfx.tap();
+      renderMenu();
       return;
     }
     const b = (e.target as Element).closest<HTMLElement>('[data-id]');

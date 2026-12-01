@@ -25,6 +25,7 @@
       <div class="mright">
       <button class="btn ghost bbtn" data-break title="Brain breaks: 10 minutes of work earns a 2-minute break"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 6h9v4a3.5 3.5 0 01-3.5 3.5H6A3.5 3.5 0 012.5 10z"/><path d="M11.5 7h1a1.5 1.5 0 010 3h-1M5 2.5v1.5M8 2.5v1.5"/></svg>Break <span class="bbslot"></span></button>
       <button class="btn ghost" data-rewards><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg>Rewards <span class="lvl tnum" id="mLvl"></span></button>
+      <button class="btn ghost" id="cloudBtn" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4.5 12.5a3 3 0 01-.3-6A4 4 0 0112 7a2.8 2.8 0 01-.5 5.5z"/></svg>Cloud save <span class="cstate" id="cloudState"></span></button>
       <button class="btn ghost" data-feedback><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2.5h12v8.5H6.5L3 14v-3H2z"/></svg>Give feedback</button>
       <div class="mstats">
         <div><span class="eyebrow">XP</span><b class="tnum" id="mXp">0</b></div>
@@ -206,6 +207,12 @@
   <div class="bb-stage" id="bbStage"></div>
 </div>
 <div class="toast" id="bbNone" hidden></div>
+<div class="overlay" id="cloud" hidden>
+  <div class="leave-card cloud-card" role="dialog" aria-labelledby="cloudTitle">
+    <div class="rwd-h"><h2 id="cloudTitle">Cloud save</h2><button class="icon" data-close aria-label="Close" title="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div id="cloudBody"></div>
+  </div>
+</div>
 <div class="overlay" id="leave" hidden>
   <div class="leave-card" role="alertdialog" aria-labelledby="leaveTitle" aria-describedby="leaveText">
     <span class="eyebrow">Stay locked in</span>

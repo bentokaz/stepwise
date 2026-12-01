@@ -1,12 +1,13 @@
 import { findTopic } from './math/topics';
-import { S } from './state';
+import { S, followOtherTabs } from './state';
 import { $ } from './ui/dom';
 import { initGraph } from './ui/graph';
 import { initMenu, renderMenu } from './ui/menu';
 import { initNotepad } from './ui/notepad';
 import { initPractice } from './ui/practice';
 import { initFeedback } from './ui/feedback';
-import { initRewards, toastNew } from './ui/rewards';
+import { applyAccent, initRewards, toastNew } from './ui/rewards';
+import { cloudSoon, initCloud } from './ui/cloud';
 import { breakButtonHTML, initBrainBreaks } from './ui/brainbreak';
 
 /* Routing on the URL hash: #lessons (or nothing) is the menu, #<lesson id> is practice. */
@@ -44,6 +45,7 @@ function route() {
     renderMenu();
     show(menuEl, practiceEl);
     toastNew();
+    cloudSoon();
   }
 }
 
@@ -63,6 +65,16 @@ showBreaks();
 initRewards(() => {
   if (view === 'menu') renderMenu();
 });
+
+/** The save changed from outside this page (cloud, or another tab). */
+const saveChanged = () => {
+  applyAccent();
+  showBreaks();
+  if (view === 'menu') renderMenu();
+  else practice.refresh();
+};
+initCloud(saveChanged);
+followOtherTabs(saveChanged);
 
 const redrawCanvases = () => {
   pad.redraw();

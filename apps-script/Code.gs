@@ -1,6 +1,8 @@
 /**
  * Stepwise feedback collector (Google Apps Script web app).
  *
+ * Also keeps cloud saves (sheet "Saves"): one row per save code, stored only as a hash of the code.
+ *
  * Receives reports from the Stepwise site and adds each one as a row in a
  * Google Sheet called "Stepwise feedback" in the owner's Drive. Senders need no account.
  * Setup steps are in apps-script/README.md.
@@ -15,6 +17,10 @@ const HEADERS = [
   'Browser', 'Platform', 'Screen', 'Window', 'Language', 'Time zone', 'Theme',
   'Reduced motion', 'User agent', 'Sent (client)',
 ];
+
+const SAVES_NAME = 'Saves';
+const MAX_SAVE = 45000; // a cell holds 50,000 characters
+const MAX_SAVES = 500;
 
 /** Run once from the editor: creates the sheet and prints its link. */
 function setup() {
@@ -31,6 +37,7 @@ function doPost(e) {
   try {
     lock.waitLock(10000);
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (d.action === 'load' || d.action === 'save') return json_(cloud_(d));
     if (d.website) return json_({ ok: true }); // honeypot filled in: a bot, drop it quietly
     const message = clip_(d.message, MAX_MESSAGE).trim();
     if (message.length < 3) return json_({ ok: false, error: 'empty' });
@@ -51,6 +58,44 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Cloud saves. load → { doc, rev }. save needs the rev it was based on; if someone else saved
+ * in between it returns error 'conflict' with the current copy, and the site merges and tries again.
+ */
+function cloud_(d) {
+  const code = String(d.code || '');
+  if (!/^[A-HJ-NP-Z2-9]{16}$/.test(code)) return { ok: false, error: 'bad code' };
+  const key = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, code)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); })
+    .join('');
+  const sh = savesSheet_();
+  const rows = sh.getLastRow();
+  const keys = rows > 1 ? sh.getRange(2, 1, rows - 1, 1).getValues().map(function (r) { return r[0]; }) : [];
+  const i = keys.indexOf(key);
+  const cur = i < 0 ? null : sh.getRange(i + 2, 1, 1, 4).getValues()[0];
+  const rev = cur ? Number(cur[1]) : 0;
+  const doc = cur ? JSON.parse(cur[3]) : null;
+  if (d.action === 'load') return { ok: true, rev: rev, doc: doc };
+  if (Number(d.rev) !== rev) return { ok: false, error: 'conflict', rev: rev, doc: doc };
+  if (!d.doc || d.doc.v !== 1) return { ok: false, error: 'bad save' };
+  const text = JSON.stringify(d.doc);
+  if (text.length > MAX_SAVE) return { ok: false, error: 'too big' };
+  if (!cur && keys.length >= MAX_SAVES) return { ok: false, error: 'full' };
+  sh.getRange(cur ? i + 2 : rows + 1, 1, 1, 4).setValues([[key, rev + 1, new Date(), text]]);
+  return { ok: true, rev: rev + 1 };
+}
+
+function savesSheet_() {
+  const ss = getSpreadsheet_();
+  let sh = ss.getSheetByName(SAVES_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SAVES_NAME);
+    sh.getRange(1, 1, 1, 4).setValues([['Code (hash)', 'Version', 'Saved', 'Data']]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
 }
 
 function getSpreadsheet_() {

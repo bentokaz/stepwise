@@ -14,3 +14,7 @@ The site sends reports to this Google Apps Script, which adds each one as a row 
 5. Put that URL in `src/config.ts` as `FEEDBACK_URL` (or paste it to Claude), then run `npm run deploy`.
 
 If you change `Code.gs` later, use **Deploy → Manage deployments → Edit → New version** so the URL stays the same.
+
+## Cloud saves
+
+The same script stores cloud saves in a second sheet, **Saves**: one row per save code. Only a SHA-256 hash of each code is stored, next to the progress data (XP, scores, settings; no names). After deploying a version of `Code.gs` that has `cloud_`, set `CLOUD_SAVE` to `true` in `src/config.ts` and run `npm run deploy`.

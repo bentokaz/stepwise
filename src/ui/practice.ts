@@ -21,6 +21,8 @@ export interface Practice {
   open(id: string): void;
   /** True while this screen is showing. */
   active: boolean;
+  /** Redraws score and XP after the save changed elsewhere. */
+  refresh(): void;
   /**
    * Called before leaving the lesson. Returns true if leaving is fine now; otherwise it asks the
    * student to stay and calls `leave` only if they choose to leave (which resets the lesson).
@@ -44,7 +46,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   let phase: Phase = 'ask';
   let qnum = 0;
   let lastWrong = '';
-  const api: Practice = { open, active: false, canLeave, midLesson };
+  const api: Practice = { open, active: false, refresh: () => renderStats(false), canLeave, midLesson };
   /** Questions answered since this lesson was opened, and rewards unlocked meanwhile. */
   let answered = 0;
   let lessonUnlocks: Reward[] = [];
@@ -356,6 +358,21 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
       .join('');
   }
 
+  /** Shrinks the question until it fits its space (long expressions, long written prompts, small screens). */
+  const stageEl = prob.querySelector<HTMLElement>('.stage')!;
+  function fitQ() {
+    const q = $('#qmath');
+    if (q.querySelector('svg,.exq')) return; // these size themselves
+    const el = q.querySelector<HTMLElement>('.mq') ?? q;
+    el.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (size > 11 && (el.offsetWidth > stageEl.clientWidth || el.scrollWidth > stageEl.clientWidth || el.scrollHeight > stageEl.clientHeight)) {
+      size -= 1;
+      el.style.fontSize = size + 'px';
+    }
+  }
+  new ResizeObserver(fitQ).observe(stageEl);
+
   function newQ(first = false) {
     const load = () => {
       let np: Problem;
@@ -371,6 +388,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
       stage = P.table ? 'table' : 'answer';
       const m = mode();
       $('#inst').innerHTML = P.inst;
+      $('#qmath').style.fontSize = '';
       $('#qmath').innerHTML = P.q;
       wireCells();
       // "explain the step": keep the highlighted step in view
@@ -391,6 +409,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
       updPreview();
       fb.innerHTML = '';
       prob.classList.remove('solving');
+      fitQ();
       setPips();
       submit.textContent = m === 'table' ? 'Check tables' : 'Submit';
       submit.className = 'btn primary submit';
@@ -525,6 +544,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
     s.xp += gain;
     lessonUnlocks.push(...checkUnlocks(xpBefore, S.xp));
     answered++;
+    s.u = Date.now();
     const before = s.pts;
     s.pts = Math.min(GOAL, s.pts + (firstTry ? 1 : 0.5));
     box.classList.remove('bad');
@@ -593,6 +613,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
       answered++;
       S.streak = 0;
       // missing a question after both tries costs a point
+      s.u = Date.now();
       const lost = Math.min(1, s.pts);
       s.pts = Math.max(0, s.pts - 1);
       if (lost) floatXP(-lost, $('#scoreTxt'), `−${lost === 1 ? 1 : lost} point`);
@@ -811,6 +832,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   $('#leaveAnyway').onclick = () => {
     const s = progress();
     s.pts = 0;
+    s.u = Date.now();
     answered = 0;
     save();
     leaveBox.hidden = true;

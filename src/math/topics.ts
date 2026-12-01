@@ -4,6 +4,7 @@
  */
 import { F, NZ, R, gcd, lcm, pick, type Diff, type Frac } from './core';
 import { LEVELS } from './levels';
+import { VOCAB_TOPICS } from './vocab';
 import { EQ, FR, MINUS as M, N, V, coef, dec, fDec, fH, graphSVG, o, paren, signed } from './html';
 import { SIM_TOPICS, pairHTML } from './simultaneous';
 import { MUSIC_TOPICS } from '../music/film';
@@ -288,6 +289,7 @@ const BASIC: Topic[] = [
 
 export const TOPICS: Topic[] = [
   ...MUSIC_TOPICS,
+  ...VOCAB_TOPICS,
   ...SIM_TOPICS,
   ...BASIC.map((t): Topic => ({ ...t, gen: (d: Diff = 'medium') => (d === 'medium' ? t.gen() : LEVELS[t.id][d]()) })),
 ];
@@ -327,6 +329,8 @@ export const XP_BASE: Record<string, number> = {
   two: 10,
   dist: 11,
   slope: 12,
+  'sim-vocab': 5,
+  'sim-write': 15,
   'sim-mult': 8,
   'sim-explain': 9,
   'sim-sub': 18,
