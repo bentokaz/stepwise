@@ -67,7 +67,7 @@ function doPost(e) {
 function cloud_(d) {
   const code = String(d.code || '');
   if (!/^[A-HJ-NP-Z2-9]{16}$/.test(code)) return { ok: false, error: 'bad code' };
-  const key = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, code)
+  const key = 'h' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, code)
     .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); })
     .join('');
   const sh = savesSheet_();
