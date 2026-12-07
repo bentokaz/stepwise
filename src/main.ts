@@ -76,6 +76,18 @@ const saveChanged = () => {
 initCloud(saveChanged);
 followOtherTabs(saveChanged);
 
+document.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-say]');
+  if (!b || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(b.dataset.say!);
+  u.lang = 'ja-JP';
+  u.rate = 0.85;
+  const v = speechSynthesis.getVoices().find((x) => x.lang.startsWith('ja'));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+});
+
 const redrawCanvases = () => {
   pad.redraw();
   graph.draw();

@@ -14,6 +14,7 @@ import { SPEAKER_OFF, SPEAKER_ON, sfx } from './sound';
 import { walkthrough } from './walkthrough';
 import { pointsFound } from '../music/written';
 import { checkAlg } from '../math/algcheck';
+import { checkJp } from '../japanese/kana';
 import { recentlyActive } from './brainbreak';
 
 type Phase = 'ask' | 'solved' | 'revealed';
@@ -131,7 +132,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   const mode = () => (stage !== 'answer' ? stage : (P?.kind ?? 'num'));
   const tableBox = () => $('#qmath').querySelector<HTMLElement>('.tside') ?? field;
   /** The element that shakes, glows and bursts for the current answer mode. */
-  const answerBox = () => (mode() === 'pair' ? pairEl : mode() === 'table' ? tableBox() : mode() === 'text' ? txt : field);
+  const answerBox = () => (mode() === 'pair' ? pairEl : mode() === 'table' ? tableBox() : mode() === 'text' || mode() === 'jp' ? txt : field);
 
   /** Shows the answer controls for the current mode. */
   function showAnswerRow() {
@@ -141,9 +142,11 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
     inp.placeholder = m === 'alg' ? (P!.alg!.eq ? 'e.g. 2(x + 7) = 13' : 'e.g. 3x − 5') : '';
     pairEl.hidden = m !== 'pair';
     choicesEl.hidden = m !== 'choice';
-    txt.hidden = m !== 'text';
-    kbtn.hidden = m === 'choice' || m === 'plot' || m === 'text' || m === 'alg';
-    if (m === 'choice' || m === 'plot' || m === 'text' || m === 'alg') keypad.hidden = true;
+    txt.hidden = m !== 'text' && m !== 'jp';
+    txt.placeholder = m === 'jp' ? 'Japanese or romaji, e.g. takai desu' : 'Write your answer. Enter to submit, Shift+Enter for a new line.';
+    txt.classList.toggle('jpin', m === 'jp');
+    kbtn.hidden = m === 'choice' || m === 'plot' || m === 'text' || m === 'alg' || m === 'jp';
+    if (m === 'choice' || m === 'plot' || m === 'text' || m === 'alg' || m === 'jp') keypad.hidden = true;
     submit.hidden = m === 'choice' || m === 'plot';
     choicesEl.classList.remove('done');
     if (m === 'choice') renderChoices();
@@ -168,7 +171,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
       c.addEventListener('focus', () => (activeInput = c));
       c.addEventListener('input', () => c.classList.remove('bad'));
       c.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter') return;
+        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
         e.preventDefault();
         const next = cells.slice(i + 1).concat(cells.slice(0, i)).find((o) => !o.disabled && !o.value.trim());
         if (next) next.focus();
@@ -417,7 +420,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
       submit.className = 'btn primary submit';
       if ($<HTMLInputElement>('#autoclear').checked && !first) pad.clear();
       activeInput = m === 'pair' ? px : m === 'table' ? cells[0] : inp;
-      if (m === 'text' && matchMedia('(hover:hover)').matches) setTimeout(() => txt.focus({ preventScroll: true }), 50);
+      if ((m === 'text' || m === 'jp') && matchMedia('(hover:hover)').matches) setTimeout(() => txt.focus({ preventScroll: true }), 50);
       if (m !== 'choice' && matchMedia('(hover:hover)').matches) activeInput.focus({ preventScroll: true });
       qwrap.classList.remove('slide-out');
       if (!first && !reduceMotion()) {
@@ -454,6 +457,17 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
 
   /** Reads the typed answer: whether it's right and how to show it, or null after showing a hint (no try used). */
   function readTyped(): { right: boolean; shown: string } | null {
+    if (mode() === 'jp') {
+      const raw = txt.value.trim();
+      if (!raw) {
+        txt.focus();
+        replayClass(txt, 'shake');
+        return null;
+      }
+      const r = checkJp(raw, P!.jp!);
+      lastFound = r.found;
+      return { right: r.right, shown: escapeHTML(raw.length > 140 ? raw.slice(0, 140) + '…' : raw) };
+    }
     if (mode() === 'text') {
       const raw = txt.value.trim();
       const n = raw ? raw.split(/\s+/).length : 0;
@@ -616,11 +630,15 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
             ? `<span><b>Some values are off.</b> Fix the red cells. One more try.</span>`
             : mode() === 'alg'
               ? (P!.alg!.eq ? '<span><b>Not quite.</b> One more try. Read the sentence again in order: what happens to the number first?</span>' : '<span><b>Not quite.</b> One more try. Check the sign in front of each term.</span>')
+              : mode() === 'jp'
+              ? lastFound.length
+                ? `<div><b>Almost.</b> Something’s missing. Add it and try again.${checklist(lastFound)}</div>`
+                : `<span><b>Not quite.</b> One more try. Check the ending carefully.</span>`
               : mode() === 'text'
               ? `<div><b>Almost.</b> Your answer is missing some key points. Add them and try again.${checklist(lastFound)}</div>`
               : `<span><b>Not quite.</b> One more try. Check your signs and your arithmetic.</span>`,
       );
-      if (mode() === 'text') txt.focus();
+      if (mode() === 'text' || mode() === 'jp') txt.focus();
       if (mode() === 'num') inp.select();
       if (mode() === 'pair') px.select();
       if (mode() === 'table') cells.find((c) => c.classList.contains('bad'))?.select();
@@ -670,6 +688,8 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
 
   submit.onclick = check;
   txt.addEventListener('keydown', (e) => {
+    // Enter while choosing kanji with a Japanese keyboard confirms the word: don't submit
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       check();

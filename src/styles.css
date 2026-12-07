@@ -637,3 +637,15 @@ sub{font-size:.6em}
 #tname{overflow:hidden;text-overflow:ellipsis}
 .dchip{flex:none}
 @media (max-width:640px){.bar .bbtn .bbslot,.bar .bbtn .bbn{display:inline-block}}
+
+/* ---------- Japanese ---------- */
+.jpq{font-family:var(--ui),"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}
+.jpq .kj{font-size:2em;font-weight:600;letter-spacing:.04em}
+.jpq .blank{display:inline-block;min-width:2.2em;border-bottom:2px solid var(--teal);color:var(--teal);text-align:center}
+.txt.jpin{font-family:var(--ui),"Hiragino Sans","Yu Gothic",sans-serif;font-size:17px;height:64px}
+.shop{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:.5em;font-size:.8em}
+.shop div{border:1.5px solid var(--line-2);padding:6px 10px;display:flex;flex-direction:column;gap:2px;background:var(--surface)}
+.shop b{font-weight:600}
+.shop span{font-family:var(--mono);font-size:.8em;color:var(--ink-2)}
+.say{font-family:var(--ui);font-size:12px;font-weight:600;color:var(--teal);border:1px solid var(--line-2);padding:1px 7px;margin-left:6px;border-radius:var(--r);vertical-align:1px}
+.say:hover{border-color:var(--teal)}

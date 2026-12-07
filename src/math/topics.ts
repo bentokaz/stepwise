@@ -6,6 +6,8 @@ import { F, NZ, R, gcd, lcm, pick, type Diff, type Frac } from './core';
 import { LEVELS } from './levels';
 import { VOCAB_TOPICS } from './vocab';
 import { WORD_TOPICS } from './words';
+import { JP_TOPICS } from '../japanese/jp';
+import type { JpSpec } from '../japanese/kana';
 import type { AlgTarget } from './algcheck';
 import { EQ, FR, MINUS as M, N, V, coef, dec, fDec, fH, graphSVG, o, paren, signed } from './html';
 import { SIM_TOPICS, pairHTML } from './simultaneous';
@@ -44,7 +46,9 @@ export interface Problem {
   /** Show the answer as a decimal instead of a fraction. */
   fmt?: 'dec';
   /** How the answer is entered: one number (default), an (x, y) pair, or picking one option. */
-  kind?: 'num' | 'pair' | 'choice' | 'text' | 'alg';
+  kind?: 'num' | 'pair' | 'choice' | 'text' | 'alg' | 'jp';
+  /** Typed Japanese answers: exact answers or key points (see japanese/kana.ts). */
+  jp?: JpSpec;
   /** Typed algebra answers: what the expression or equation must be equivalent to. */
   alg?: AlgTarget;
   /** Written answers: the key points it must mention (any one word in each list counts) and a model answer. */
@@ -293,6 +297,7 @@ const BASIC: Topic[] = [
 
 export const TOPICS: Topic[] = [
   ...MUSIC_TOPICS,
+  ...JP_TOPICS,
   ...WORD_TOPICS,
   ...VOCAB_TOPICS,
   ...SIM_TOPICS,
@@ -300,7 +305,7 @@ export const TOPICS: Topic[] = [
 ];
 
 export const ansHTML = (pr: Problem): string =>
-  (pr.kind === 'text' || pr.kind === 'alg') && pr.model
+  (pr.kind === 'text' || pr.kind === 'alg' || pr.kind === 'jp') && pr.model
     ? pr.model
     : pr.kind === 'pair' && pr.pair
     ? pairHTML(pr.pair)
@@ -334,6 +339,13 @@ export const XP_BASE: Record<string, number> = {
   two: 10,
   dist: 11,
   slope: 12,
+  'jp-blog': 15,
+  'jp-speak': 14,
+  'jp-pattern': 7,
+  'jp-forms': 7,
+  'jp-vocab': 5,
+  'jp-kanji': 5,
+  'jp-price': 7,
   'wp-like': 7,
   'wp-form': 10,
   'wp-solve': 18,
