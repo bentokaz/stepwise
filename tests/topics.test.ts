@@ -18,7 +18,8 @@ describe.each(TOPICS.flatMap((t) => DIFFS.map((d) => [t.id, d, t] as const)))('l
         expect(p.correct).toBeGreaterThanOrEqual(0);
         expect(p.correct).toBeLessThan(p.choices!.length);
       } else {
-        expect(whole(p.ans)).toBe(true);
+        if (_id === 'wp-solve') expect(p.ans.n > 0 && 100 % p.ans.d === 0, String(p.q)).toBe(true); // real-world answers: positive, at most cents
+        else if (p.kind !== 'alg') expect(whole(p.ans)).toBe(true);
       }
     }
   });

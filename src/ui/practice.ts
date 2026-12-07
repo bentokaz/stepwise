@@ -13,6 +13,7 @@ import type { Notepad } from './notepad';
 import { SPEAKER_OFF, SPEAKER_ON, sfx } from './sound';
 import { walkthrough } from './walkthrough';
 import { pointsFound } from '../music/written';
+import { checkAlg } from '../math/algcheck';
 import { recentlyActive } from './brainbreak';
 
 type Phase = 'ask' | 'solved' | 'revealed';
@@ -136,12 +137,13 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   function showAnswerRow() {
     const m = mode();
     $('#lhs').hidden = !P!.lhs || m !== 'num';
-    field.hidden = m !== 'num';
+    field.hidden = m !== 'num' && m !== 'alg';
+    inp.placeholder = m === 'alg' ? (P!.alg!.eq ? 'e.g. 2(x + 7) = 13' : 'e.g. 3x − 5') : '';
     pairEl.hidden = m !== 'pair';
     choicesEl.hidden = m !== 'choice';
     txt.hidden = m !== 'text';
-    kbtn.hidden = m === 'choice' || m === 'plot' || m === 'text';
-    if (m === 'choice' || m === 'plot' || m === 'text') keypad.hidden = true;
+    kbtn.hidden = m === 'choice' || m === 'plot' || m === 'text' || m === 'alg';
+    if (m === 'choice' || m === 'plot' || m === 'text' || m === 'alg') keypad.hidden = true;
     submit.hidden = m === 'choice' || m === 'plot';
     choicesEl.classList.remove('done');
     if (m === 'choice') renderChoices();
@@ -488,6 +490,19 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
       return { right, shown: escapeHTML(`x = ${clean(rx)}, y = ${clean(ry)}`).replace(/-/g, MINUS) };
     }
     const raw = inp.value.trim();
+    if (mode() === 'alg') {
+      if (!raw) {
+        inp.focus();
+        replayClass(field, 'shake');
+        return null;
+      }
+      const r = checkAlg(raw, P!.alg!);
+      if (!r.ok) {
+        msg('nudge', `<span>${escapeHTML(r.why)} That didn’t use a try.</span>`);
+        return null;
+      }
+      return { right: r.right, shown: escapeHTML(raw).replace(/-/g, MINUS) };
+    }
     if (!raw) {
       inp.focus();
       replayClass(field, 'shake');
@@ -599,7 +614,9 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
           ? `<span><b>Not that one.</b> One more try.</span>`
           : mode() === 'table'
             ? `<span><b>Some values are off.</b> Fix the red cells. One more try.</span>`
-            : mode() === 'text'
+            : mode() === 'alg'
+              ? (P!.alg!.eq ? '<span><b>Not quite.</b> One more try. Read the sentence again in order: what happens to the number first?</span>' : '<span><b>Not quite.</b> One more try. Check the sign in front of each term.</span>')
+              : mode() === 'text'
               ? `<div><b>Almost.</b> Your answer is missing some key points. Add them and try again.${checklist(lastFound)}</div>`
               : `<span><b>Not quite.</b> One more try. Check your signs and your arithmetic.</span>`,
       );

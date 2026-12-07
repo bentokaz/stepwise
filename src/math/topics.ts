@@ -5,6 +5,8 @@
 import { F, NZ, R, gcd, lcm, pick, type Diff, type Frac } from './core';
 import { LEVELS } from './levels';
 import { VOCAB_TOPICS } from './vocab';
+import { WORD_TOPICS } from './words';
+import type { AlgTarget } from './algcheck';
 import { EQ, FR, MINUS as M, N, V, coef, dec, fDec, fH, graphSVG, o, paren, signed } from './html';
 import { SIM_TOPICS, pairHTML } from './simultaneous';
 import { MUSIC_TOPICS } from '../music/film';
@@ -42,7 +44,9 @@ export interface Problem {
   /** Show the answer as a decimal instead of a fraction. */
   fmt?: 'dec';
   /** How the answer is entered: one number (default), an (x, y) pair, or picking one option. */
-  kind?: 'num' | 'pair' | 'choice' | 'text';
+  kind?: 'num' | 'pair' | 'choice' | 'text' | 'alg';
+  /** Typed algebra answers: what the expression or equation must be equivalent to. */
+  alg?: AlgTarget;
   /** Written answers: the key points it must mention (any one word in each list counts) and a model answer. */
   points?: { label: string; any: string[] }[];
   model?: string;
@@ -289,13 +293,14 @@ const BASIC: Topic[] = [
 
 export const TOPICS: Topic[] = [
   ...MUSIC_TOPICS,
+  ...WORD_TOPICS,
   ...VOCAB_TOPICS,
   ...SIM_TOPICS,
   ...BASIC.map((t): Topic => ({ ...t, gen: (d: Diff = 'medium') => (d === 'medium' ? t.gen() : LEVELS[t.id][d]()) })),
 ];
 
 export const ansHTML = (pr: Problem): string =>
-  pr.kind === 'text' && pr.model
+  (pr.kind === 'text' || pr.kind === 'alg') && pr.model
     ? pr.model
     : pr.kind === 'pair' && pr.pair
     ? pairHTML(pr.pair)
@@ -329,6 +334,9 @@ export const XP_BASE: Record<string, number> = {
   two: 10,
   dist: 11,
   slope: 12,
+  'wp-like': 7,
+  'wp-form': 10,
+  'wp-solve': 18,
   'sim-vocab': 5,
   'sim-write': 15,
   'sim-mult': 8,
