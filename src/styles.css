@@ -572,7 +572,33 @@ sub{font-size:.6em}
 .qtc.on{background:var(--lime);border-color:var(--lime)}
 .qtc.hit{background:var(--teal)}
 .qtc.wrong{background:var(--bad-soft);border-color:var(--bad)}
-@media (max-width:640px){.bb-games{grid-template-columns:1fr}.bblbl{display:none}}
+.bb-games{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.bb-game{padding:12px}
+.pr{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;min-height:240px}
+.prc{background:var(--surface);border:1.5px solid var(--line-2);font-size:28px;display:grid;place-items:center}
+.prc span{visibility:hidden}
+.prc.up span,.prc.got span{visibility:visible}
+.prc.up{border-color:var(--ink)}
+.prc.got{background:var(--teal);border-color:var(--teal);color:#fff}
+.snw{flex:1;min-height:200px;display:grid;place-items:center;container-type:size}
+.sn{display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);width:min(100cqw,100cqh);height:min(100cqw,100cqh);border:1px solid var(--line-2);background:var(--surface);touch-action:none}
+.sn i.hd{background:var(--ink)}
+.sn i.bd{background:var(--teal)}
+.sn i.fd{background:var(--lime);border-radius:50%}
+.rx{flex:1;min-height:220px;border:1.5px solid var(--line-2);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+.rx b{font-size:32px;font-family:var(--mono)}
+.rx span{color:var(--ink-2);font-size:14px}
+.rx[data-st=wait]{background:var(--bad-soft);border-color:var(--bad)}
+.rx[data-st=go]{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}
+.ec{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;min-height:240px;touch-action:manipulation}
+.ecp{background:var(--surface);border:1.5px solid var(--line-2);transition:background .08s}
+.ecp.on{background:var(--lime);border-color:var(--lime)}
+.ecp.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.dg{position:relative;flex:1;min-height:240px;border:1px solid var(--line-2);background:var(--surface);overflow:hidden;touch-action:none;cursor:pointer}
+.dgp{position:absolute;bottom:3%;height:5%;width:9%;background:var(--lime)}
+.dgr{position:absolute;background:var(--teal)}
+.dg.over .dgp{background:var(--bad)}
+@media (max-width:640px){.bb-games{grid-template-columns:1fr 1fr}.bb-game span{display:none}.bblbl{display:none}}
 
 /* ---------- written answers ---------- */
 .txt{flex:1;min-width:0;resize:none;border:1.5px solid var(--line-2);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit;font-size:15px;line-height:1.4;padding:8px 10px;outline:0;height:80px}

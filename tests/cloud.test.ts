@@ -101,6 +101,16 @@ describe('merging saves', () => {
     }
   });
 
+  it('keeps the best score for each brain-break game (lowest for Pairs and Reaction)', () => {
+    const a = toDoc(mk('a', { bestGames: { snake: 12, pairs: 14, react: 300 } }));
+    const b = toDoc(mk('b', { bestGames: { snake: 9, pairs: 11, react: 340, echo: 6 } }));
+    for (const m of [mergeDocs(a, b), mergeDocs(b, a)]) expect(readDoc(JSON.parse(JSON.stringify(m))).best.games).toEqual({ snake: 12, pairs: 11, react: 300, echo: 6 });
+    const s = mk('c');
+    applyDoc(s, readDoc(toDoc(mk('a', { bestGames: { dodge: 80 } }))), known);
+    expect(s.bestGames).toEqual({ dodge: 80 });
+    expect(readDoc({ v: 1, best: { games: { snake: 'x', echo: -1 } } }).best.games).toEqual({});
+  });
+
   it('takes the newest settings, but not a lesson this version does not have', () => {
     const s = mk('a', { u: 5, accent: 'lime' });
     applyDoc(s, readDoc(toDoc(mk('b', { u: 9, accent: 'sky', topic: 'gone' }))), () => false);

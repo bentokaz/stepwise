@@ -7,6 +7,9 @@
 import { S, save } from '../state';
 import { $ } from './dom';
 import { sfx } from './sound';
+import { MORE_GAMES } from './games';
+
+type Game = 'stack' | 'tap' | keyof typeof MORE_GAMES;
 
 const EARN_SEC = 600;
 const BREAK_SEC = 120;
@@ -33,8 +36,9 @@ export function initBrainBreaks(practising: () => boolean, changed: () => void):
   });
   $('#bb').addEventListener('click', (e) => {
     const g = (e.target as Element).closest<HTMLElement>('[data-game]');
-    if (g) play(g.dataset.game as 'stack' | 'tap');
+    if (g) play(g.dataset.game as Game);
     if ((e.target as Element).closest('[data-bb-end]')) endBreak();
+    if ((e.target as Element).closest('[data-bb-pick]') && endAt > Date.now()) showPicker();
   });
 }
 
@@ -82,14 +86,21 @@ function startBreak() {
   sfx.win();
   endAt = Date.now() + BREAK_SEC * 1000;
   $('#bb').hidden = false;
-  $('#bbStage').innerHTML = `<div class="bb-pick"><h2>Brain break</h2><p>Two minutes. Pick a game.</p>
-    <div class="bb-games">
-      <button class="bb-game" data-game="stack"><b>Stacker</b><span>Drop each block on the one below. Overhangs get cut off.</span></button>
-      <button class="bb-game" data-game="tap"><b>Quick tap</b><span>Hit the lit squares as fast as you can.</span></button>
-    </div></div>`;
+  showPicker();
   clearInterval(timer);
   timer = window.setInterval(clock, 250);
   clock();
+}
+
+function showPicker() {
+  stopGame?.();
+  stopGame = null;
+  $('#bbStage').innerHTML = `<div class="bb-pick"><h2>Brain break</h2><p>Two minutes. Pick a game. You can switch any time.</p>
+    <div class="bb-games">
+      <button class="bb-game" data-game="stack"><b>Stacker</b><span>Drop each block on the one below. Overhangs get cut off.</span></button>
+      <button class="bb-game" data-game="tap"><b>Quick tap</b><span>Hit the lit squares as fast as you can.</span></button>
+      ${Object.entries(MORE_GAMES).map(([id, g]) => `<button class="bb-game" data-game="${id}"><b>${g.name}</b><span>${g.blurb}</span></button>`).join('')}
+    </div></div>`;
 }
 
 function clock() {
@@ -112,11 +123,11 @@ function endBreak() {
   onChange();
 }
 
-function play(game: 'stack' | 'tap') {
+function play(game: Game) {
   stopGame?.();
   const stage = $('#bbStage');
   stage.innerHTML = '';
-  stopGame = game === 'stack' ? stacker(stage) : quickTap(stage);
+  stopGame = game === 'stack' ? stacker(stage) : game === 'tap' ? quickTap(stage) : MORE_GAMES[game].run(stage);
 }
 
 /* ---------------- Stacker ---------------- */

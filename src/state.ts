@@ -36,6 +36,8 @@ export interface SaveData {
   workSec?: number;
   bestStack?: number;
   bestTap?: number;
+  /** Bests for the other brain-break games, by game id. */
+  bestGames?: Record<string, number>;
   /** Title reward id. */
   title?: string;
   /** Accent colour id. */

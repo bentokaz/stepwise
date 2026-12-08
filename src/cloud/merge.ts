@@ -15,10 +15,19 @@ export interface CloudDoc {
   /** Settings and when they were last saved. */
   set: Record<string, unknown> & { u: number };
   t: Record<string, TopicProgress>;
-  best: { streak: number; stack: number; tap: number };
+  best: { streak: number; stack: number; tap: number; games: Record<string, number> };
 }
 
 const SETTINGS = ['topic', 'streak', 'sound', 'screen', 'title', 'accent', 'toolsMin', 'diff', 'archived', 'newRewards', 'workSec'] as const;
+
+/** Brain-break games where a lower score is better (fewest moves, fastest time). */
+export const LOWER_IS_BETTER = new Set(['pairs', 'react']);
+const better = (id: string, a: number, b: number) => (LOWER_IS_BETTER.has(id) ? Math.min(a, b) : Math.max(a, b));
+function mergeGames(a: Record<string, number>, b: Record<string, number>): Record<string, number> {
+  const g = { ...a };
+  for (const [id, v] of Object.entries(b)) g[id] = g[id] === undefined ? v : better(id, g[id], v);
+  return g;
+}
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -35,7 +44,7 @@ export function toDoc(s: SaveData): CloudDoc {
     devs: { ...s.others, [s.dev]: { seq: s.seq, xp: s.xp - sum(s.others, 'xp'), breaks: (s.breaks ?? 0) - sum(s.others, 'breaks') } },
     set,
     t,
-    best: { streak: s.best, stack: s.bestStack ?? 0, tap: s.bestTap ?? 0 },
+    best: { streak: s.best, stack: s.bestStack ?? 0, tap: s.bestTap ?? 0, games: { ...(s.bestGames ?? {}) } },
   };
 }
 
@@ -63,7 +72,9 @@ export function readDoc(raw: unknown): CloudDoc {
     };
   }
   const b = obj(d.best), set = obj(d.set);
-  return { v: 1, devs, set: { ...set, u: num(set.u) }, t, best: { streak: num(b.streak), stack: num(b.stack), tap: num(b.tap) } };
+  const games: Record<string, number> = {};
+  for (const [id, v] of Object.entries(obj(b.games))) if (typeof v === 'number' && Number.isFinite(v) && v > 0) games[id] = v;
+  return { v: 1, devs, set: { ...set, u: num(set.u) }, t, best: { streak: num(b.streak), stack: num(b.stack), tap: num(b.tap), games } };
 }
 
 const newer = (a: Counter, b: Counter) => (b.seq > a.seq || (b.seq === a.seq && b.xp > a.xp) ? b : a);
@@ -96,6 +107,7 @@ export function mergeDocs(a: CloudDoc, b: CloudDoc): CloudDoc {
       streak: Math.max(a.best.streak, b.best.streak),
       stack: Math.max(a.best.stack, b.best.stack),
       tap: Math.max(a.best.tap, b.best.tap),
+      games: mergeGames(a.best.games, b.best.games),
     },
   };
 }
@@ -111,6 +123,7 @@ export function applyDoc(s: SaveData, doc: CloudDoc, known: (id: string) => bool
   s.best = doc.best.streak;
   s.bestStack = doc.best.stack;
   s.bestTap = doc.best.tap;
+  s.bestGames = { ...doc.best.games };
   if (doc.set.u > s.u) {
     const rec = s as unknown as Record<string, unknown>;
     for (const k of SETTINGS) {
