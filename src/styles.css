@@ -675,3 +675,38 @@ sub{font-size:.6em}
 .shop span{font-family:var(--mono);font-size:.8em;color:var(--ink-2)}
 .say{font-family:var(--ui);font-size:12px;font-weight:600;color:var(--teal);border:1px solid var(--line-2);padding:1px 7px;margin-left:6px;border-radius:var(--r);vertical-align:1px}
 .say:hover{border-color:var(--teal)}
+
+/* ---------- coding lessons ---------- */
+pre.code,pre.out,.pysamp,.txt.codein,.pyq code,.intro code{font-variant-ligatures:none}
+pre.code,pre.out{font-family:var(--mono);font-size:.82em;line-height:1.45;text-align:left;margin:0;padding:10px 14px;border:1px solid var(--line-2);background:var(--sunk);white-space:pre;overflow-x:auto;tab-size:4;color:var(--ink)}
+pre.out{background:var(--surface);border-style:dashed}
+pre.out i{color:var(--muted)}
+.c-kw{color:#8b5cf6;font-weight:600}.c-str{color:#16a34a}.c-num{color:#d9771b}.c-fn{color:#2a8fbf}.c-com{color:var(--muted);font-style:italic}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .c-kw{color:#b69cff}:root:not([data-theme="light"]) .c-str{color:#7fd88f}:root:not([data-theme="light"]) .c-fn{color:#6cc4ee}:root:not([data-theme="light"]) .c-num{color:#f3a45c}}
+:root[data-theme="dark"] .c-kw{color:#b69cff}:root[data-theme="dark"] .c-str{color:#7fd88f}:root[data-theme="dark"] .c-fn{color:#6cc4ee}:root[data-theme="dark"] .c-num{color:#f3a45c}
+.pyq{display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:left;font-size:clamp(14px,min(3.4cqw,7cqh),20px)}
+.pyq pre.code{font-size:.9em}
+.pytask{line-height:1.45}
+.pytask code,.intro code,.pyex code{font-family:var(--mono);font-size:.9em;background:var(--sunk);padding:0 4px}
+.pyex,.pyerr{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:.8em;color:var(--ink-2)}
+.pyex pre.out,.pyerr pre.out{align-self:stretch}
+.pyex pre.out,.pyerr pre.out{font-size:1em;color:var(--ink)}
+.pyerr code{font-family:var(--mono);color:var(--bad);font-size:1em}
+.pyin{font-size:.8em;color:var(--ink-2)}
+kbd{font-family:var(--mono);font-size:.95em;border:1px solid var(--line-2);border-bottom-width:2px;padding:0 5px;background:var(--surface);color:var(--ink)}
+.txt.codein{font-family:var(--mono);font-size:14px;line-height:20px;max-height:45vh;tab-size:4;white-space:pre;overflow:auto}
+.pycmp{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.pycmp>div{flex:1 1 160px;display:flex;flex-direction:column;gap:3px}
+.pycmp pre.out{font-size:13px;max-height:110px;overflow:auto}
+.msg .pyerrline{display:block;font-family:var(--mono);color:var(--bad);margin-top:4px;font-size:13px}
+.msg pre.errl{font-size:13px;padding:4px 8px;margin-top:4px}
+.msg .hint{display:block;margin-top:4px;color:var(--ink-2)}
+.choice pre.out{font-size:14px;background:transparent;border:0;padding:0}
+.intro{border:1px solid var(--line);background:var(--surface);padding:10px 14px;font-size:14px;line-height:1.5;display:flex;flex-direction:column;gap:6px}
+.intro p{margin:0}
+.intro pre.code{font-size:13px}
+.pysamp{font-family:var(--mono);font-size:13px}
+
+.ex-q .qm:has(.pyq){white-space:normal;font-size:14px;flex:1 1 100%}
+.ex-q .qm .pyq{font-size:14px}
+.ex-q .qm .pytask{font-size:15px}

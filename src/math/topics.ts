@@ -12,6 +12,8 @@ import type { AlgTarget } from './algcheck';
 import { EQ, FR, MINUS as M, N, V, coef, dec, fDec, fH, graphSVG, o, paren, signed } from './html';
 import { SIM_TOPICS, pairHTML } from './simultaneous';
 import { MUSIC_TOPICS } from '../music/film';
+import { PY_TOPICS } from '../code/lessons';
+import type { CodeSpec } from '../code/check';
 
 /** One equation line in the working: left side, right side, and an optional label such as "(3) {(1) × 5}". */
 export interface Row {
@@ -46,7 +48,9 @@ export interface Problem {
   /** Show the answer as a decimal instead of a fraction. */
   fmt?: 'dec';
   /** How the answer is entered: one number (default), an (x, y) pair, or picking one option. */
-  kind?: 'num' | 'pair' | 'choice' | 'text' | 'alg' | 'jp';
+  kind?: 'num' | 'pair' | 'choice' | 'text' | 'alg' | 'jp' | 'code';
+  /** Coding answers: write/fix a program, or type what a program prints (see code/check.ts). */
+  code?: CodeSpec;
   /** Typed Japanese answers: exact answers or key points (see japanese/kana.ts). */
   jp?: JpSpec;
   /** Typed algebra answers: what the expression or equation must be equivalent to. */
@@ -80,6 +84,8 @@ export interface Topic {
   op: string;
   /** Fixed picture for the lesson card (used when making a question would use one up). */
   sample?: string;
+  /** Teaching notes shown above the examples (and first, the first time the lesson opens). */
+  intro?: string;
   /** A new question at this difficulty (medium if not given). */
   gen(d?: Diff): Problem;
 }
@@ -296,6 +302,7 @@ const BASIC: Topic[] = [
 ];
 
 export const TOPICS: Topic[] = [
+  ...PY_TOPICS,
   ...MUSIC_TOPICS,
   ...JP_TOPICS,
   ...WORD_TOPICS,
@@ -305,7 +312,7 @@ export const TOPICS: Topic[] = [
 ];
 
 export const ansHTML = (pr: Problem): string =>
-  (pr.kind === 'text' || pr.kind === 'alg' || pr.kind === 'jp') && pr.model
+  (pr.kind === 'text' || pr.kind === 'alg' || pr.kind === 'jp' || pr.kind === 'code') && pr.model
     ? pr.model
     : pr.kind === 'pair' && pr.pair
     ? pairHTML(pr.pair)
@@ -339,6 +346,14 @@ export const XP_BASE: Record<string, number> = {
   two: 10,
   dist: 11,
   slope: 12,
+  'py-print': 6,
+  'py-vars': 7,
+  'py-input': 8,
+  'py-if': 9,
+  'py-loops': 10,
+  'py-lists': 10,
+  'py-func': 12,
+  'py-debug': 10,
   'jp-blog': 15,
   'jp-speak': 14,
   'jp-pattern': 7,

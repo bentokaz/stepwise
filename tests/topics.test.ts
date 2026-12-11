@@ -19,7 +19,7 @@ describe.each(TOPICS.flatMap((t) => DIFFS.map((d) => [t.id, d, t] as const)))('l
         expect(p.correct).toBeLessThan(p.choices!.length);
       } else {
         if (_id === 'wp-solve') expect(p.ans.n > 0 && 100 % p.ans.d === 0, String(p.q)).toBe(true); // real-world answers: positive, at most cents
-        else if (p.kind !== 'alg' && p.kind !== 'jp') expect(whole(p.ans)).toBe(true);
+        else if (p.kind !== 'alg' && p.kind !== 'jp' && p.kind !== 'code') expect(whole(p.ans)).toBe(true);
       }
     }
   });
@@ -38,7 +38,7 @@ describe.each(TOPICS.flatMap((t) => DIFFS.map((d) => [t.id, d, t] as const)))('l
   it('never prints NaN or a raw "-" sign in the question', () => {
     for (let i = 0; i < 300; i++) {
       const p = topic.gen();
-      const text = p.q.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ');
+      const text = p.q.replace(/<svg[\s\S]*?<\/svg>|<pre[\s\S]*?<\/pre>/g, '').replace(/<[^>]+>/g, ' ');
       expect(text).not.toMatch(/NaN|undefined|Infinity/);
       expect(text).not.toMatch(/(^|[^\w])-\d/);
     }

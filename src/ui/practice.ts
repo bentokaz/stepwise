@@ -16,6 +16,8 @@ import { pointsFound } from '../music/written';
 import { checkAlg } from '../math/algcheck';
 import { checkJp } from '../japanese/kana';
 import { recentlyActive } from './brainbreak';
+import { checkCode, escHTML as escCode, outBlock } from '../code/check';
+import { errorText } from '../code/py';
 
 type Phase = 'ask' | 'solved' | 'revealed';
 
@@ -132,7 +134,9 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   const mode = () => (stage !== 'answer' ? stage : (P?.kind ?? 'num'));
   const tableBox = () => $('#qmath').querySelector<HTMLElement>('.tside') ?? field;
   /** The element that shakes, glows and bursts for the current answer mode. */
-  const answerBox = () => (mode() === 'pair' ? pairEl : mode() === 'table' ? tableBox() : mode() === 'text' || mode() === 'jp' ? txt : field);
+  const answerBox = () => (mode() === 'pair' ? pairEl : mode() === 'table' ? tableBox() : mode() === 'text' || mode() === 'jp' || mode() === 'code' ? txt : field);
+  /** Extra feedback for a wrong coding answer (what it printed vs what it should print). */
+  let codeWrong = '';
 
   /** Shows the answer controls for the current mode. */
   function showAnswerRow() {
@@ -142,11 +146,24 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
     inp.placeholder = m === 'alg' ? (P!.alg!.eq ? 'e.g. 2(x + 7) = 13' : 'e.g. 3x − 5') : '';
     pairEl.hidden = m !== 'pair';
     choicesEl.hidden = m !== 'choice';
-    txt.hidden = m !== 'text' && m !== 'jp';
-    txt.placeholder = m === 'jp' ? 'Japanese or romaji, e.g. takai desu' : 'Write your answer. Enter to submit, Shift+Enter for a new line.';
+    txt.hidden = m !== 'text' && m !== 'jp' && m !== 'code';
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+    txt.placeholder =
+      m === 'jp'
+        ? 'Japanese or romaji, e.g. takai desu'
+        : m === 'code'
+          ? P!.code!.mode === 'predict'
+            ? 'Type exactly what it prints'
+            : matchMedia('(hover:hover)').matches
+              ? `Your Python here (${mac ? '⌘' : 'Ctrl'}+Enter runs it)`
+              : 'Your Python here'
+          : 'Write your answer. Enter to submit, Shift+Enter for a new line.';
     txt.classList.toggle('jpin', m === 'jp');
-    kbtn.hidden = m === 'choice' || m === 'plot' || m === 'text' || m === 'alg' || m === 'jp';
-    if (m === 'choice' || m === 'plot' || m === 'text' || m === 'alg' || m === 'jp') keypad.hidden = true;
+    txt.classList.toggle('codein', m === 'code');
+    txt.spellcheck = m !== 'code';
+    for (const a of ['autocapitalize', 'autocorrect', 'autocomplete']) m === 'code' ? txt.setAttribute(a, 'off') : txt.removeAttribute(a);
+    kbtn.hidden = m === 'choice' || m === 'plot' || m === 'text' || m === 'alg' || m === 'jp' || m === 'code';
+    if (m === 'choice' || m === 'plot' || m === 'text' || m === 'alg' || m === 'jp' || m === 'code') keypad.hidden = true;
     submit.hidden = m === 'choice' || m === 'plot';
     choicesEl.classList.remove('done');
     if (m === 'choice') renderChoices();
@@ -410,17 +427,26 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
       txt.className = 'txt';
       field.className = 'field';
       pairEl.className = 'pair';
+      codeWrong = '';
       showAnswerRow();
+      if (m === 'code') txt.value = P.code!.start ?? '';
+      sizeEditor();
       updPreview();
       fb.innerHTML = '';
       prob.classList.remove('solving');
       fitQ();
       setPips();
-      submit.textContent = m === 'table' ? 'Check tables' : 'Submit';
+      submit.textContent = m === 'table' ? 'Check tables' : m === 'code' ? (P.code!.mode === 'write' ? 'Run ▶' : 'Check') : 'Submit';
       submit.className = 'btn primary submit';
       if ($<HTMLInputElement>('#autoclear').checked && !first) pad.clear();
       activeInput = m === 'pair' ? px : m === 'table' ? cells[0] : inp;
-      if ((m === 'text' || m === 'jp') && matchMedia('(hover:hover)').matches) setTimeout(() => txt.focus({ preventScroll: true }), 50);
+      if ((m === 'text' || m === 'jp' || m === 'code') && matchMedia('(hover:hover)').matches)
+        setTimeout(() => {
+          txt.focus({ preventScroll: true });
+          const blank = txt.value.indexOf('___');
+          if (blank >= 0) txt.setSelectionRange(blank, blank + 3);
+          else txt.setSelectionRange(txt.value.length, txt.value.length);
+        }, 50);
       if (m !== 'choice' && matchMedia('(hover:hover)').matches) activeInput.focus({ preventScroll: true });
       qwrap.classList.remove('slide-out');
       if (!first && !reduceMotion()) {
@@ -457,6 +483,44 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
 
   /** Reads the typed answer: whether it's right and how to show it, or null after showing a hint (no try used). */
   function readTyped(): { right: boolean; shown: string } | null {
+    if (mode() === 'code') {
+      const raw = txt.value;
+      const spec = P!.code!;
+      const r = checkCode(raw, spec);
+      const shown = spec.mode === 'predict' ? outBlock(raw) : `<pre class="code">${escCode(raw.trim().split('\n').slice(0, 6).join('\n'))}</pre>`;
+      const nudge = (html: string) => {
+        txt.focus();
+        replayClass(txt, 'shake');
+        msg('nudge', `<div>${html} <span class="sub">That didn’t use a try.</span></div>`);
+        return null;
+      };
+      const inputsHTML = (t: { inputs?: string[] }) =>
+        t.inputs?.length ? ` <span class="sub">(when the user types ${t.inputs.map((i) => `<kbd>${escCode(i)}</kbd>`).join(' then ')})</span>` : '';
+      switch (r.kind) {
+        case 'empty':
+          return nudge(spec.mode === 'predict' ? 'Type what the program prints first.' : 'Write some code first.');
+        case 'blank':
+          return nudge('Replace the <b>___</b> with your code first.');
+        case 'error': {
+          const e = r.run.error!;
+          const line = raw.replace(/\t/g, '    ').split('\n')[e.line - 1];
+          return nudge(
+            `<b>Your code stopped with an error.</b>${inputsHTML(r.test)}<code class="pyerrline">${escCode(errorText(e))}</code>${line?.trim() ? `<pre class="code errl">${escCode(line)}</pre>` : ''}${e.hint ? `<span class="hint">${escCode(e.hint)}</span>` : ''}`,
+          );
+        }
+        case 'needs':
+          codeWrong = `<div class="pycmp">It prints the right thing, but the task also says your code should:<ul class="chk">${r.missing.map((m) => `<li class="no">✗ ${m}</li>`).join('')}</ul></div>`;
+          return { right: false, shown };
+        case 'wrong':
+          codeWrong =
+            spec.mode === 'predict'
+              ? ''
+              : `<div class="pycmp"><div><span class="eyebrow">Your program printed</span>${inputsHTML(r.test)}${outBlock(r.got)}</div><div><span class="eyebrow">It should print</span>${outBlock(r.want)}</div></div>`;
+          return { right: false, shown };
+        case 'right':
+          return { right: true, shown };
+      }
+    }
     if (mode() === 'jp') {
       const raw = txt.value.trim();
       if (!raw) {
@@ -630,6 +694,8 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
             ? `<span><b>Some values are off.</b> Fix the red cells. One more try.</span>`
             : mode() === 'alg'
               ? (P!.alg!.eq ? '<span><b>Not quite.</b> One more try. Read the sentence again in order: what happens to the number first?</span>' : '<span><b>Not quite.</b> One more try. Check the sign in front of each term.</span>')
+              : mode() === 'code'
+              ? `<div><b>Not quite.</b> One more try.${codeWrong || (P!.code!.mode === 'predict' ? ' Go through it one line at a time, like the computer does.' : '')}</div>`
               : mode() === 'jp'
               ? lastFound.length
                 ? `<div><b>Almost.</b> Something’s missing. Add it and try again.${checklist(lastFound)}</div>`
@@ -638,7 +704,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
               ? `<div><b>Almost.</b> Your answer is missing some key points. Add them and try again.${checklist(lastFound)}</div>`
               : `<span><b>Not quite.</b> One more try. Check your signs and your arithmetic.</span>`,
       );
-      if (mode() === 'text' || mode() === 'jp') txt.focus();
+      if (mode() === 'text' || mode() === 'jp' || mode() === 'code') txt.focus();
       if (mode() === 'num') inp.select();
       if (mode() === 'pair') px.select();
       if (mode() === 'table') cells.find((c) => c.classList.contains('bad'))?.select();
@@ -690,12 +756,61 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   txt.addEventListener('keydown', (e) => {
     // Enter while choosing kanji with a Japanese keyboard confirms the word: don't submit
     if (e.isComposing || e.keyCode === 229) return;
+    if (mode() === 'code') return codeKey(e);
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       check();
     }
   });
-  txt.addEventListener('input', () => txt.classList.remove('bad'));
+  txt.addEventListener('input', () => {
+    txt.classList.remove('bad');
+    sizeEditor();
+  });
+  /** The code editor grows with the program (6 to 14 lines); fitQ then makes the question fit what's left. */
+  function sizeEditor() {
+    if (mode() !== 'code') return void (txt.style.height = '');
+    const lines = txt.value.split('\n').length;
+    const h = `${Math.min(14, Math.max(P!.code!.mode === 'predict' ? 4 : 6, lines + 1)) * 20 + 18}px`;
+    if (txt.style.height !== h) {
+      txt.style.height = h;
+      fitQ();
+    }
+  }
+
+  /** A small code editor: Enter keeps the indent (and adds one after a colon), Tab indents, Ctrl/⌘+Enter runs. */
+  function codeKey(e: KeyboardEvent) {
+    const v = txt.value, a = txt.selectionStart, b = txt.selectionEnd;
+    const lineStart = v.lastIndexOf('\n', a - 1) + 1;
+    const put = (text: string, from = a, to = b, caret = from + text.length) => {
+      txt.setRangeText(text, from, to, 'end');
+      txt.setSelectionRange(caret, caret);
+      txt.dispatchEvent(new Event('input'));
+    };
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      return check();
+    }
+    if (e.key === 'Enter' && !e.shiftKey && P!.code!.mode === 'write') {
+      e.preventDefault();
+      const line = v.slice(lineStart, a);
+      const indent = /^ */.exec(line)![0] + (/:\s*$/.test(line) ? '    ' : '');
+      return put('\n' + indent);
+    }
+    if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && P!.code!.mode === 'write') {
+      e.preventDefault();
+      if (e.shiftKey) {
+        const n = /^ {1,4}/.exec(v.slice(lineStart))?.[0].length ?? 0;
+        if (n) put('', lineStart, lineStart + n, Math.max(lineStart, a - n));
+        return;
+      }
+      return put('    ');
+    }
+    if (e.key === 'Backspace' && a === b && a > lineStart && /^ +$/.test(v.slice(lineStart, a))) {
+      e.preventDefault();
+      const n = (a - lineStart) % 4 || 4;
+      return put('', a - n, a);
+    }
+  }
   for (const el of [inp, px, py])
     el.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
@@ -772,7 +887,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   );
   function renderExample() {
     const t = topic(), e = t.gen(diffOf()), ex = $('#ex');
-    ex.innerHTML = `<div class="ex-q"><div class="qm">${e.table ? e.sample : e.q}</div><div class="inx"><span class="eyebrow">Example</span><br>${e.inst}</div><button class="btn ghost sm" id="anotherEx">New example</button></div>`;
+    ex.innerHTML = `${t.intro ? `<div class="intro"><span class="eyebrow">How it works</span>${t.intro}</div>` : ''}<div class="ex-q"><div class="qm">${e.table ? e.sample : e.q}</div><div class="inx"><span class="eyebrow">Example</span><br>${e.inst}</div><button class="btn ghost sm" id="anotherEx">New example</button></div>`;
     ex.appendChild(walkthrough(e, { mode: 'example' }));
     $('#anotherEx').onclick = renderExample;
   }
@@ -893,6 +1008,12 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
     renderHead();
     newQ(true);
     renderExample();
+    // a coding lesson opens on its notes the first time, so you learn before you're asked
+    const t = topic();
+    if (t.intro && !progress(id).total) {
+      if (S.toolsMin) setToolsMin(false);
+      showTab('ex');
+    }
     requestAnimationFrame(() => {
       pad.resize();
       graph.resize();
