@@ -15,18 +15,24 @@ export interface LabMap {
   walls: Set<string>;
   stars: Set<string>;
   flag?: string;
+  /** Coloured floor tiles (read with floor_color()). */
+  tiles: Map<string, string>;
   start: { x: number; y: number; dir: Dir };
 }
 
-/** Rows of text: # wall, * star, F flag, S start, . empty. */
+/** Lowercase letters on a map are coloured floor tiles. */
+export const TILES: Record<string, string> = { r: 'red', g: 'green', b: 'blue', y: 'yellow', o: 'orange', p: 'purple' };
+
+/** Rows of text: # wall, * star, F flag, S start, . empty, r g b y o p coloured floor. */
 export function parseMap(rows: string[], dir: Dir = 0): LabMap {
-  const m: LabMap = { w: Math.max(...rows.map((r) => r.length)), h: rows.length, walls: new Set(), stars: new Set(), start: { x: 0, y: 0, dir } };
+  const m: LabMap = { w: Math.max(...rows.map((r) => r.length)), h: rows.length, walls: new Set(), stars: new Set(), tiles: new Map(), start: { x: 0, y: 0, dir } };
   rows.forEach((r, y) =>
     [...r].forEach((c, x) => {
       if (c === '#') m.walls.add(key(x, y));
       if (c === '*') m.stars.add(key(x, y));
       if (c === 'F') m.flag = key(x, y);
       if (c === 'S') m.start = { x, y, dir };
+      if (TILES[c]) m.tiles.set(key(x, y), TILES[c]);
     }),
   );
   return m;
@@ -69,7 +75,7 @@ export interface Trace {
 const MAX_EVENTS = 5000;
 
 /** Runs a program on a map and records everything that happened. */
-export function runLab(code: string, map: LabMap): Trace {
+export function runLab(code: string, map: LabMap, data?: V): Trace {
   const w: World = { x: map.start.x, y: map.start.y, dir: map.start.dir, pen: false, color: 'blue', painted: new Map(), got: new Set(), said: null };
   const evs: Ev[] = [];
   let cut = false;
@@ -146,6 +152,12 @@ export function runLab(code: string, map: LabMap): Trace {
     star_here: (a) => (noArgs('star_here', a), map.stars.has(key(w.x, w.y))),
     get_x: (a) => (noArgs('get_x', a), w.x),
     get_y: (a) => (noArgs('get_y', a), w.y),
+    floor_color: (a) => (noArgs('floor_color', a), map.tiles.get(key(w.x, w.y)) ?? null),
+    scan(a) {
+      noArgs('scan', a);
+      if (data === undefined) throw new PyError('ValueError', 'there’s nothing to scan on this level');
+      return JSON.parse(JSON.stringify(data)) as V;
+    },
   };
   let lastLine = -1;
   const r = runPy(code, {
@@ -201,6 +213,10 @@ export interface Level {
   needSay?: boolean;
   maxLines?: number;
   needs?: { label: string; re: RegExp }[];
+  /** Things the code must not use (like max() when the level is about finding the biggest yourself). */
+  bans?: { label: string; re: RegExp }[];
+  /** What scan() returns, one per map. */
+  data?: V[];
   hints: string[];
   starter?: string;
   xp: number;
@@ -241,11 +257,12 @@ export function outDiff(got: string, want: string, sayText: string | null): stri
 }
 
 export function checkLevel(lv: Level, code: string): { maps: MapResult[]; codeFails: string[]; ok: boolean } {
-  const maps = lv.maps.map((rows) => {
+  const maps = lv.maps.map((rows, i) => {
     const map = parseMap(rows, lv.dir ?? 0);
-    const trace = runLab(code, map);
+    const data = lv.data?.[i];
+    const trace = runLab(code, map, data);
     if (lv.sandbox) return { trace, ok: !trace.error, fails: trace.error ? [] : [] } as MapResult;
-    const ref = lv.ref ? runLab(lv.ref, map) : null;
+    const ref = lv.ref ? runLab(lv.ref, map, data) : null;
     if (ref?.error) throw new Error(`level ${lv.id} reference fails: ${ref.error.msg}`);
     const fails: string[] = [];
     const w = trace.world;
@@ -291,6 +308,7 @@ export function checkLevel(lv: Level, code: string): { maps: MapResult[]; codeFa
     if (lv.maxLines && n > lv.maxLines) codeFails.push(`Use ${lv.maxLines} lines of code or fewer (you have ${n}). A loop can do the repeating for you.`);
     const plain = code.replace(/#.*$/gm, '');
     for (const nd of lv.needs ?? []) if (!nd.re.test(plain)) codeFails.push(`Your code should ${nd.label}.`);
+    for (const b of lv.bans ?? []) if (b.re.test(plain)) codeFails.push(`For this level, ${b.label}.`);
   }
   return { maps, codeFails, ok: maps.every((m) => m.ok) && !codeFails.length };
 }
@@ -303,7 +321,7 @@ const normalize = (s: string) =>
     .replace(/\n+$/, '');
 
 /** Targets for a map shown before running (the painting outline). */
-export function previewTarget(lv: Level, rows: string[]): Map<string, string> | undefined {
+export function previewTarget(lv: Level, i: number): Map<string, string> | undefined {
   if (!lv.needPaint || !lv.ref) return undefined;
-  return runLab(lv.ref, parseMap(rows, lv.dir ?? 0)).world.painted;
+  return runLab(lv.ref, parseMap(lv.maps[i], lv.dir ?? 0), lv.data?.[i]).world.painted;
 }

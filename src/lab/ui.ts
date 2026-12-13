@@ -147,10 +147,14 @@ export function initLab(go: (hash: string) => void): Lab {
     const box = $('#stageBox');
     box.style.setProperty('--ar', String(m.w / m.h));
     stage.setAttribute('viewBox', `-0.5 -0.5 ${m.w * 10 + 1} ${m.h * 10 + 1}`);
-    const target = previewTarget(lv, lv.maps[cur]);
+    const target = previewTarget(lv, cur);
     let s = '<defs><pattern id="hatch" width="2.5" height="2.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.5" height="2.5" class="hbg"/><line x1="0" y1="0" x2="0" y2="2.5" class="hln"/></pattern></defs>';
     for (let y = 0; y < m.h; y++)
       for (let x = 0; x < m.w; x++) s += `<rect class="${m.walls.has(key(x, y)) ? 'wall' : 'cell'}" x="${x * 10}" y="${y * 10}" width="10" height="10"/>`;
+    for (const [c, col] of m.tiles) {
+      const [x, y] = c.split(',').map(Number);
+      s += `<rect class="tile" x="${x * 10 + 0.4}" y="${y * 10 + 0.4}" width="9.2" height="9.2" style="fill:${COLORS[col]}"/>`;
+    }
     if (target) for (const [c, col] of target) {
       const [x, y] = c.split(',').map(Number);
       s += `<rect class="ghost" x="${x * 10 + 1.2}" y="${y * 10 + 1.2}" width="7.6" height="7.6" style="stroke:${COLORS[col]}"/>`;
@@ -410,14 +414,15 @@ export function initLab(go: (hash: string) => void): Lab {
   /* ---------- tabs, header, hints ---------- */
   function renderTabs() {
     const t = $('#labTabs');
-    if (lv.maps.length < 2) return void (t.innerHTML = '');
+    const scanChip = lv.data ? `<span class="scan">scan() gives <code>${escHTML(JSON.stringify(lv.data[cur]).replace(/,/g, ', '))}</code></span>` : '';
+    if (lv.maps.length < 2) return void (t.innerHTML = scanChip);
     t.innerHTML = lv.maps
       .map((_, i) => {
         const m: MapResult | undefined = results?.maps[i];
         const st = !m || !finished ? '' : m.ok ? 'ok' : 'bad';
         return `<button class="mtab ${st}" data-map="${i}" aria-pressed="${i === cur}">Map ${i + 1}${st === 'ok' ? ' ✓' : st === 'bad' ? ' ✗' : ''}</button>`;
       })
-      .join('');
+      .join('') + scanChip;
   }
   $('#labTabs').addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-map]');

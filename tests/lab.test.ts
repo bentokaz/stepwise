@@ -56,3 +56,19 @@ describe('helpful output messages', () => {
     expect(r.maps[0].fails.join(' ')).toContain('line 1 is “0” but should be “5”');
   });
 });
+
+describe('harder levels are honest', () => {
+  const lv = (id: string) => LEVELS.find((l) => l.id === id)!;
+  it('the old maze trick fails on the real mazes', () => {
+    expect(checkLevel(lv('bigmaze'), lv('maze').ref!).ok).toBe(false);
+  });
+  it('max() is banned when finding the biggest', () => {
+    const r = checkLevel(lv('biggest'), 'move(max(scan()))');
+    expect(r.maps.every((m) => m.ok)).toBe(true);
+    expect(r.codeFails.join()).toContain('max()');
+    expect(r.ok).toBe(false);
+  });
+  it('code written for one map fails on the others', () => {
+    expect(checkLevel(lv('directions'), 'move()\nmove()\nmove()\nturn_right()\nmove()\nmove()\nturn_left()\nmove()\nmove()').ok).toBe(false);
+  });
+});

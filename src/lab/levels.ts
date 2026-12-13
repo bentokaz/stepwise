@@ -9,6 +9,40 @@ const sb = (cat: 'motion' | 'looks' | 'control' | 'sensing' | 'vars' | 'pen' | '
 const scratch = (block: string, py: string) => `<div class="s2p"><span class="eyebrow">In Scratch</span>${block}<span class="arrow">→</span><span class="eyebrow">In Python</span><code>${py}</code></div>`;
 const has = (label: string, re: RegExp) => ({ label, re });
 
+
+/**
+ * Builds a one-square-wide path map from steps ("forward", "right", "left"), starting facing right.
+ * With `tiles`, the square where each turn happens gets a coloured floor tile (red = right, blue = left).
+ */
+function trailMap(steps: string[], tiles = false): string[] {
+  const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+  let x = 0, y = 0, d = 0;
+  const open = new Map<string, string>([['0,0', 'S']]);
+  for (const st of steps) {
+    if (st === 'forward') {
+      x += DX[d];
+      y += DY[d];
+      if (!open.has(`${x},${y}`)) open.set(`${x},${y}`, '.');
+    } else {
+      d = (d + (st === 'right' ? 1 : 3)) % 4;
+      if (tiles) open.set(`${x},${y}`, st === 'right' ? 'r' : 'b');
+    }
+  }
+  open.set(`${x},${y}`, 'F');
+  const xs = [...open.keys()].map((k) => +k.split(',')[0]), ys = [...open.keys()].map((k) => +k.split(',')[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys);
+  const rows: string[] = [];
+  for (let yy = y0; yy <= Math.max(...ys); yy++) {
+    let row = '';
+    for (let xx = x0; xx <= Math.max(...xs); xx++) row += open.get(`${xx},${yy}`) ?? '#';
+    rows.push(row);
+  }
+  return rows;
+}
+const steps = (s: string) => s.split(' ').map((c) => (c === 'F' ? 'forward' : c === 'R' ? 'right' : 'left'));
+const PATHS = ['F F F R F F L F F', 'F R F F F L F F R F R F', 'F F L F F F R F F F F R F F'].map(steps);
+const TURNS = ['F F F R F F F L F F', 'F F R F F L F F F L F F R F', 'F R F F F F L F F R F F L F'].map(steps);
+
 export const LEVELS: Level[] = [
   /* ---------- 1. First moves ---------- */
   {
@@ -240,6 +274,167 @@ export const LEVELS: Level[] = [
     xp: 50,
   },
 
+
+  /* ---------- 6. Lists ---------- */
+  {
+    id: 'rainbow',
+    chapter: '6. Lists',
+    title: 'Rainbow road',
+    goal: 'Paint the road in rainbow order: red, orange, yellow, green, blue, purple, pink. Use a <b>list</b> and <b>6 lines or fewer</b>.',
+    learn: `${scratch(sb('vars', 'make a list'), 'colors = ["red", "blue"]')}<p>A <b>list</b> holds many values in order, inside square brackets. A for loop can go through a list one item at a time:</p><pre class="code">for c in ["red", "blue"]:\n    say(c)</pre><p>Each time round, <code>c</code> is the next item. Watch it change in Variables.</p><p>Remember: when the pen is down, <code>set_color</code> repaints the square Pip is standing on.</p>`,
+    maps: [['S......']],
+    ref: 'colors = ["red", "orange", "yellow", "green", "blue", "purple", "pink"]\npen_down()\nfor c in colors:\n    set_color(c)\n    if not wall_ahead():\n        move()',
+    needPaint: true,
+    maxLines: 6,
+    needs: [has('use a list (square brackets)', /\[/), has('use a for loop', /\bfor\b/)],
+    hints: ['Make the list first: colors = ["red", "orange", …]. Then loop through it.', 'Each time round: set the colour, then move. The last square has no room to move into, so check wall_ahead() first.'],
+    xp: 55,
+  },
+  {
+    id: 'directions',
+    chapter: '6. Lists',
+    title: 'Follow the directions',
+    goal: 'Get to the flag by following the directions from <code>scan()</code>. Each map gives different directions, so your code has to <b>read</b> them.',
+    learn: `<p><code>scan()</code> gives you a list of directions, like <code>["forward", "right", "forward"]</code>. It’s shown above the map.</p><p>Go through the list and do what each one says. Compare text with <code>==</code>:</p><pre class="code">if step == "forward":</pre><p>This is how real programs work: the code stays the same, but the <b>data</b> changes.</p>`,
+    maps: PATHS.map((p) => trailMap(p)),
+    data: PATHS,
+    ref: 'for step in scan():\n    if step == "forward":\n        move()\n    elif step == "right":\n        turn_right()\n    else:\n        turn_left()',
+    needFlag: true,
+    needs: [has('use scan()', /scan\s*\(\s*\)/)],
+    hints: ['Start with: for step in scan():', 'Inside the loop, an if / elif / else picks what to do for "forward", "right" and "left".'],
+    xp: 60,
+  },
+  {
+    id: 'biggest',
+    chapter: '6. Lists',
+    title: 'Find the biggest',
+    goal: '<code>scan()</code> gives a list of numbers. Move Pip forward by the <b>biggest</b> one to land on the flag. You can’t use <code>max()</code> or <code>sorted()</code>: work it out yourself!',
+    learn: `<p>How do <i>you</i> find the biggest number in a list? You look at each one and remember the biggest so far. Code does the same:</p><ol><li>Make a variable <code>best</code> and set it to the first number: <code>best = nums[0]</code></li><li>Go through the numbers. If one is bigger than <code>best</code>, it becomes the new <code>best</code>.</li></ol><p><code>nums[0]</code> means item number 0, which is the <b>first</b> item. Python counts from 0!</p>`,
+    maps: [['S........'], ['S........'], ['S........']].map((m, i) => [m[0].slice(0, [7, 5, 8][i]) + 'F' + m[0].slice([7, 5, 8][i] + 1)]),
+    data: [[3, 7, 2], [5, 1, 4, 5, 2], [2, 6, 8, 1, 7]],
+    ref: 'nums = scan()\nbest = nums[0]\nfor n in nums:\n    if n > best:\n        best = n\nmove(best)',
+    needFlag: true,
+    needs: [has('use scan()', /scan\s*\(\s*\)/), has('use if', /\bif\b/)],
+    bans: [{ label: 'don’t use max() or sorted()', re: /\b(max|sorted|sort)\s*\(/ }],
+    hints: ['nums = scan() saves the list in a variable so you can use it more than once.', 'Inside the loop: if n > best: then best = n. After the loop, move(best).'],
+    xp: 60,
+  },
+
+  /* ---------- 7. Functions that answer ---------- */
+  {
+    id: 'room',
+    chapter: '7. Functions that answer',
+    title: 'Measure the room',
+    goal: 'Pip is in the corner of an empty room. Find out how many squares the room has (width × height) and <code>say</code> the number. Tested on 3 rooms.',
+    learn: `<p>A function can <b>give back</b> an answer with <code>return</code>. Then you can save the answer in a variable:</p><pre class="code">def double(n):\n    return n * 2\n\nx = double(5)   # x is 10</pre><p>Make a function that walks to the wall and <b>returns how many squares it moved</b>. Use it once for the width and once for the height.</p><p>Careful: if Pip moves 3 squares, the row is 4 squares long (it includes the square Pip started on).</p>`,
+    maps: [['S...', '....', '....'], ['S.....', '......', '......', '......', '......'], ['S..', '...', '...', '...', '...', '...', '...']],
+    ref: 'def walk():\n    n = 0\n    while not wall_ahead():\n        move()\n        n += 1\n    return n\n\nw = walk() + 1\nturn_right()\nh = walk() + 1\nsay(w * h)',
+    needSay: true,
+    needs: [has('define a function with def', /\bdef\s+\w+/), has('return a value', /\breturn\s+\S/)],
+    hints: ['def walk(): with count = 0, then a while loop that moves and adds 1 each time, then return count.', 'width = walk() + 1, turn right, height = walk() + 1, then say(width * height).'],
+    xp: 65,
+  },
+  {
+    id: 'colors',
+    chapter: '7. Functions that answer',
+    title: 'Read the floor',
+    goal: 'Follow the coloured squares to the flag. <b>Red</b> means turn right. <b>Blue</b> means turn left. Tested on 3 paths.',
+    learn: `${scratch(sb('sensing', 'touching color [red]?'), 'floor_color() == "red"')}<p><code>floor_color()</code> <b>returns</b> the colour of the square Pip is on, like <code>"red"</code>. On a plain square it returns <code>None</code>, which means “nothing”.</p><p>It’s a function that answers a question, just like the one you wrote last level.</p>`,
+    maps: TURNS.map((t) => trailMap(t, true)),
+    ref: 'while not at_flag():\n    move()\n    if floor_color() == "red":\n        turn_right()\n    elif floor_color() == "blue":\n        turn_left()',
+    needFlag: true,
+    needs: [has('use floor_color()', /floor_color\s*\(\s*\)/)],
+    hints: ['Keep going until Pip is at the flag. Each time round: move one square, then check the floor.', 'Two checks: if floor_color() == "red": … elif floor_color() == "blue": …'],
+    xp: 65,
+  },
+  {
+    id: 'copy',
+    chapter: '7. Functions that answer',
+    title: 'Copy the colours',
+    goal: 'Walk along the top row and remember its colours. Then paint the bottom row so each square matches the colour <b>above</b> it. Tested on 3 maps.',
+    learn: `<p>A list can grow while the program runs, using <code>append</code>:</p><pre class="code">seen = []\nseen.append("red")\nseen.append("blue")\n# seen is now ["red", "blue"]</pre><p>Coming back along the bottom row, Pip faces the <b>other way</b>, so it meets the colours in reverse order. <code>seen.reverse()</code> flips a list round.</p>`,
+    maps: [['rgbyr', '.....'], ['bbrygpo', '.......'], ['yrrb', '....']],
+    ref: 'seen = [floor_color()]\nwhile not wall_ahead():\n    move()\n    seen.append(floor_color())\nturn_right()\nmove()\nturn_right()\nseen.reverse()\npen_down()\nfor c in seen:\n    set_color(c)\n    if not wall_ahead():\n        move()',
+    needPaint: true,
+    needs: [has('use append', /\.append\s*\(/)],
+    hints: ['Start the list with the first square: seen = [floor_color()]. Then move along, appending each colour.', 'To get to the bottom row: turn right, move, turn right. Then reverse the list and paint like in Rainbow road.'],
+    xp: 70,
+  },
+
+  /* ---------- 8. Loops inside loops ---------- */
+  {
+    id: 'bars',
+    chapter: '8. Loops inside loops',
+    title: 'Bar chart',
+    goal: 'Paint a bar chart. <code>scan()</code> gives the height of each bar, from left to right. Tested on 3 charts.',
+    learn: `<p>Pip starts at the bottom-left, facing up. For each number, paint a bar that many squares tall, then come back down and step right to the next column.</p><p>A loop inside a loop is called a <b>nested loop</b>. It’s like a <code>repeat</code> block inside another <code>repeat</code> in Scratch. Here the outer loop goes through the bars, and the moving inside each bar is the inner part.</p>`,
+    maps: [5, 6, 4].map((w) => Array.from({ length: 6 }, (_, y) => (y === 5 ? 'S' + '.'.repeat(w - 1) : '.'.repeat(w)))),
+    data: [[3, 5, 2, 4, 1], [1, 2, 3, 4, 5, 6], [6, 2, 5, 3]],
+    dir: 3,
+    ref: 'for h in scan():\n    pen_down()\n    move(h - 1)\n    pen_up()\n    turn_around()\n    move(h - 1)\n    turn_left()\n    if not wall_ahead():\n        move()\n    turn_left()',
+    needPaint: true,
+    needs: [has('use scan()', /scan\s*\(\s*\)/)],
+    hints: ['A bar of height 3 is the square Pip is on, plus 2 more: pen_down(), then move(h - 1).', 'Then lift the pen, turn around, come back down, and turn so you can step right. Turn again to face up for the next bar.'],
+    xp: 70,
+  },
+  {
+    id: 'fill',
+    chapter: '8. Loops inside loops',
+    title: 'Paint the whole room',
+    goal: 'Paint <b>every</b> square of the room. Tested on 3 rooms of different sizes.',
+    learn: '<p>Go along a row, drop down one, come back along the next row, drop down, and so on, like mowing a lawn. Stop when there’s no row left.</p><p><code>break</code> jumps straight out of a loop. It’s handy with <code>while True:</code>, a loop that would go on forever without one:</p><pre class="code">while True:\n    move()\n    if at_flag():\n        break</pre>',
+    maps: [['S...', '....', '....'], ['S.....', '......', '......', '......'], ['S..', '...', '...', '...', '...']],
+    ref: 'def row():\n    while not wall_ahead():\n        move()\n\npen_down()\nrow()\nwhile True:\n    turn_right()\n    if wall_ahead():\n        break\n    move()\n    turn_right()\n    row()\n    turn_left()\n    if wall_ahead():\n        break\n    move()\n    turn_left()\n    row()',
+    needPaint: true,
+    hints: ['Make a function row() that paints to the wall. You’ll use it lots.', 'After a row going right, you turn right twice to come back. After a row going left, you turn left twice. Before each drop, check for the bottom wall.'],
+    xp: 75,
+  },
+  {
+    id: 'checker',
+    chapter: '8. Loops inside loops',
+    title: 'Checkerboard',
+    goal: 'Paint a 6×6 checkerboard of <b>red</b> and <b>yellow</b>. The top-left square is red.',
+    learn: `<p>Use one loop for the rows, and another loop inside it for the squares in each row.</p><p><code>%</code> gives the <b>remainder</b> after dividing. <code>n % 2</code> is 0 for even numbers and 1 for odd numbers. So if <code>(x + y) % 2 == 0</code>, that square is red.</p><p>To paint just one square: <code>pen_down()</code> then <code>pen_up()</code> straight away.</p>`,
+    maps: [['S.....', '......', '......', '......', '......', '......']],
+    ref: 'for y in range(6):\n    for x in range(6):\n        if (x + y) % 2 == 0:\n            set_color("red")\n        else:\n            set_color("yellow")\n        pen_down()\n        pen_up()\n        if x < 5:\n            move()\n    if y < 5:\n        turn_around()\n        move(5)\n        turn_left()\n        move()\n        turn_left()',
+    needPaint: true,
+    needs: [has('use a loop inside a loop', /for[^\n]*:\s*\n(\s+)[^\n]*\n?(?:\1[^\n]*\n)*?\s+for\b/)],
+    hints: ['for y in range(6): and inside it for x in range(6): x and y say which square you’re on.', 'At the end of each row, go back to the left side and down one: turn around, move 5, turn left, move, turn left.'],
+    xp: 80,
+  },
+
+  /* ---------- 9. Boss levels ---------- */
+  {
+    id: 'hunt',
+    chapter: '9. Boss levels',
+    title: 'Star hunt',
+    goal: 'Search the whole room, collect <b>every</b> star, then <code>say</code> how many you found. Tested on 3 rooms.',
+    learn: '<p>You don’t know where the stars are, so check every square. Reuse your lawn-mowing idea from <b>Paint the whole room</b>, and count the stars as you go.</p><p>Don’t forget the square Pip starts on!</p>',
+    maps: [['S..*', '*...', '..*.'], ['S....*', '......', '.*..*.', '......'], ['S*.', '...', '..*', '*..', '.*.']],
+    ref: 'count = 0\n\ndef row():\n    found = 0\n    while not wall_ahead():\n        move()\n        if star_here():\n            found += 1\n    return found\n\nif star_here():\n    count += 1\ncount += row()\nwhile True:\n    turn_right()\n    if wall_ahead():\n        break\n    move()\n    if star_here():\n        count += 1\n    turn_right()\n    count += row()\n    turn_left()\n    if wall_ahead():\n        break\n    move()\n    if star_here():\n        count += 1\n    turn_left()\n    count += row()\nsay(count)',
+    needStars: true,
+    needSay: true,
+    hints: ['A function can’t change a variable from outside it, but it can return a number: make row() return how many stars it found.', 'Check for a star after every single move, including the drops between rows.'],
+    xp: 85,
+  },
+  {
+    id: 'bigmaze',
+    chapter: '9. Boss levels',
+    title: 'The real maze',
+    goal: 'Escape all 3 mazes. These have <b>dead ends</b>, so the old Maze runner trick won’t work.',
+    learn: '<p>There’s a famous trick for mazes: <b>keep your right hand on the wall</b>. If you can turn right, do it and step forward. If not, go straight. If you can’t go straight either, turn left. You’ll always find the way out (in mazes like these).</p><p>Press <b>Step</b> and watch how Pip goes into a dead end and comes back out.</p>',
+    maps: [
+      ['S.#....', '#.#.##.', '#...#..', '####.#.', '#....#.', '#.##.#.', '#..#..F'],
+      ['S...#..', '.##.#.#', '.#....#', '.#.##.#', '...#..#', '##.#.##', '...#..F'],
+      ['S......', '#####.#', '...#...', '.#.#.##', '.#...#.', '.####..', '......F'],
+    ],
+    ref: 'while not at_flag():\n    if not wall_right():\n        turn_right()\n        move()\n    elif not wall_ahead():\n        move()\n    else:\n        turn_left()',
+    needFlag: true,
+    needs: [has('use a while loop', /\bwhile\b/)],
+    hints: ['Check the right side first. If it’s open: turn right AND move.', 'Order matters: right first, then ahead, then turn left as the last choice.'],
+    xp: 90,
+  },
+
   /* ---------- Sandbox ---------- */
   {
     id: 'sandbox',
@@ -272,10 +467,14 @@ export const COMMANDS: [string, string, string][] = [
   ['wall_left()  wall_right()', 'True if a wall is on that side', sb('sensing', 'touching?')],
   ['at_flag()', 'True if Pip is on the flag', sb('sensing', 'touching flag?')],
   ['star_here()', 'True if this square had a star', ''],
+  ['floor_color()', 'colour of the floor here, like "red" (None if plain)', sb('sensing', 'touching color?')],
+  ['scan()', 'a list of data for this map (shown above the map)', ''],
   ['get_x()  get_y()', 'Pip’s square (x across, y down)', sb('motion', 'x position')],
   ['for i in range(4):', 'repeat 4 times (indent the lines inside)', sb('control', 'repeat 4')],
   ['while not at_flag():', 'repeat until', sb('control', 'repeat until')],
   ['if wall_ahead():', 'if … then (else: for the other case)', sb('control', 'if then else')],
   ['score = 0   score += 1', 'set / change a variable', sb('vars', 'change by 1')],
   ['def jump():', 'make your own command', sb('my', 'define')],
+  ['return n', 'give back an answer from a function', ''],
+  ['things = [1, 2]', 'a list; things.append(3) adds to it', sb('vars', 'add to list')],
 ];
