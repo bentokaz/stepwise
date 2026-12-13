@@ -220,6 +220,26 @@ export interface MapResult {
 
 export const codeLines = (code: string): number => code.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length;
 
+const esc = (t: string | null) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Explains the first difference between two console outputs, line by line. */
+export function outDiff(got: string, want: string, sayText: string | null): string {
+  const g = got.replace(/\s+$/, '').split('\n').map((l) => l.trimEnd());
+  const w = want.replace(/\s+$/, '').split('\n').map((l) => l.trimEnd());
+  if (!got.trim()) return 'The console is empty. Use <code>print(…)</code> to write to it.';
+  for (let i = 0; i < Math.max(g.length, w.length); i++) {
+    if (g[i] === w[i]) continue;
+    if (g[i] === undefined) return `The console stops too early: line ${i + 1} should be “${esc(w[i])}”.`;
+    if (w[i] === undefined) {
+      const extra = g.slice(i);
+      const isSay = sayText !== null && extra.some((l) => l.trim() === sayText.trim());
+      return `Your console has ${extra.length === 1 ? 'an extra line' : `${extra.length} extra lines`} at the end: “${esc(extra.join(' / '))}”.${isSay ? ' (That one should be said by Pip, not printed.)' : ''}`;
+    }
+    return `Console line ${i + 1} is “${esc(g[i])}” but should be “${esc(w[i])}”.`;
+  }
+  return 'The console output isn’t right yet (check spaces).';
+}
+
 export function checkLevel(lv: Level, code: string): { maps: MapResult[]; codeFails: string[]; ok: boolean } {
   const maps = lv.maps.map((rows) => {
     const map = parseMap(rows, lv.dir ?? 0);
@@ -245,9 +265,17 @@ export function checkLevel(lv: Level, code: string): { maps: MapResult[]; codeFa
             `The painting doesn’t match the outline yet: ${[missing && `${missing} square${missing === 1 ? '' : 's'} still to paint`, extra && `${extra} painted that shouldn’t be`].filter(Boolean).join(', ')}.`,
           );
       }
-      if (lv.needOut && ref && normalize(trace.out) !== normalize(ref.out)) fails.push('The console output isn’t right yet.');
-      if (lv.needSay && ref && w.said !== ref.world.said)
-        fails.push(w.said === null ? `Pip should say “${ref.world.said}” at the end.` : `Pip said “${w.said}” but should say “${ref.world.said}”.`);
+      if (lv.needOut && ref && normalize(trace.out) !== normalize(ref.out)) fails.push(outDiff(trace.out, ref.out, lv.needSay ? ref.world.said : null));
+      if (lv.needSay && ref && w.said !== ref.world.said) {
+        const printedIt = ref.world.said !== null && trace.out.split('\n').some((l) => l.trim() === ref.world.said!.trim());
+        fails.push(
+          w.said === null
+            ? printedIt
+              ? `Pip should <b>say</b> “${esc(ref.world.said)}”. You used <code>print</code>, which writes to the console. Speech bubbles need <code>say(…)</code>.`
+              : `Pip should say “${esc(ref.world.said)}” at the end.`
+            : `Pip said “${esc(w.said)}” but should say “${esc(ref.world.said)}”.`,
+        );
+      }
     }
     return {
       trace,

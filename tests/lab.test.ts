@@ -41,3 +41,18 @@ describe('Pip', () => {
     expect(runLab('while True:\n    turn_right()', map).error?.type).toBe('Timeout');
   });
 });
+
+describe('helpful output messages', () => {
+  it('explains printing instead of saying', () => {
+    const lv = LEVELS.find((l) => l.id === 'countdown')!;
+    const r = checkLevel(lv, 'for i in range(5, 0, -1):\n    move(1)\n    print(i)\nprint("Liftoff!")');
+    const fails = r.maps[0].fails.join(' ');
+    expect(fails).toContain('extra line');
+    expect(fails).toContain('say(…)');
+  });
+  it('points at the first wrong line', () => {
+    const lv = LEVELS.find((l) => l.id === 'countdown')!;
+    const r = checkLevel(lv, 'for i in range(5):\n    print(i)\n    move(1)\nsay("Liftoff!")');
+    expect(r.maps[0].fails.join(' ')).toContain('line 1 is “0” but should be “5”');
+  });
+});

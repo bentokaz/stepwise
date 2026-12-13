@@ -401,7 +401,7 @@ export function initLab(go: (hash: string) => void): Lab {
     }
     const allMapsOk = res.maps.every((m) => m.ok);
     if (!r.trace.error && res.codeFails.length) parts.push(`${allMapsOk ? '<b>It works, but…</b>' : '<div class="sub">Also:</div>'}${list(res.codeFails)}`);
-    if (!r.trace.error && lv.needOut && r.want && r.fails.some((f) => f.includes('console')))
+    if (!r.trace.error && lv.needOut && r.want && r.fails.some((f) => /console/i.test(f)))
       parts.push(`<div class="pycmp"><div><span class="eyebrow">Your console</span><pre class="out">${escHTML(r.trace.out.trimEnd()) || '<i>(nothing)</i>'}</pre></div><div><span class="eyebrow">It should show</span><pre class="out">${escHTML(r.want.out.trimEnd())}</pre></div></div>`);
     if (failedRuns >= 2 && hintsShown < lv.hints.length) parts.push('<div class="sub" style="margin-top:4px">Stuck? Try a hint, or press Step to go one line at a time.</div>');
     el.innerHTML = `<div class="msg retry"><div>${parts.join('')}</div></div>`;
