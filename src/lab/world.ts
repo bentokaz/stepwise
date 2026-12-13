@@ -215,6 +215,8 @@ export interface Level {
   needs?: { label: string; re: RegExp }[];
   /** Things the code must not use (like max() when the level is about finding the biggest yourself). */
   bans?: { label: string; re: RegExp }[];
+  /** Common mistakes: when the code matches and the level isn't passed, explain it. */
+  tips?: { re: RegExp; msg: string }[];
   /** What scan() returns, one per map. */
   data?: V[];
   hints: string[];
@@ -256,7 +258,15 @@ export function outDiff(got: string, want: string, sayText: string | null): stri
   return 'The console output isn’t right yet (check spaces).';
 }
 
-export function checkLevel(lv: Level, code: string): { maps: MapResult[]; codeFails: string[]; ok: boolean } {
+/** Mistakes that show up in lots of levels. */
+const COMMON_TIPS: { re: RegExp; msg: string }[] = [
+  {
+    re: /scan\s*\(\s*\)\s*(==|!=|>|<)/,
+    msg: '<code>scan()</code> gives the <b>whole list</b> at once, like <code>["forward", "right", …]</code>. A whole list is never equal to one item. Loop through it with <code>for … in scan():</code> and check each item instead.',
+  },
+];
+
+export function checkLevel(lv: Level, code: string): { maps: MapResult[]; codeFails: string[]; tips: string[]; ok: boolean } {
   const maps = lv.maps.map((rows, i) => {
     const map = parseMap(rows, lv.dir ?? 0);
     const data = lv.data?.[i];
@@ -310,7 +320,10 @@ export function checkLevel(lv: Level, code: string): { maps: MapResult[]; codeFa
     for (const nd of lv.needs ?? []) if (!nd.re.test(plain)) codeFails.push(`Your code should ${nd.label}.`);
     for (const b of lv.bans ?? []) if (b.re.test(plain)) codeFails.push(`For this level, ${b.label}.`);
   }
-  return { maps, codeFails, ok: maps.every((m) => m.ok) && !codeFails.length };
+  const ok = maps.every((m) => m.ok) && !codeFails.length;
+  const plainCode = code.replace(/#.*$/gm, '');
+  const tips = ok || lv.sandbox ? [] : [...COMMON_TIPS, ...(lv.tips ?? [])].filter((t) => t.re.test(plainCode)).map((t) => t.msg);
+  return { maps, codeFails, tips, ok };
 }
 
 const normalize = (s: string) =>

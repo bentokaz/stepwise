@@ -300,7 +300,7 @@ export const LEVELS: Level[] = [
     data: PATHS,
     ref: 'for step in scan():\n    if step == "forward":\n        move()\n    elif step == "right":\n        turn_right()\n    else:\n        turn_left()',
     needFlag: true,
-    needs: [has('use scan()', /scan\s*\(\s*\)/)],
+    needs: [has('use scan()', /scan\s*\(\s*\)/), has('loop through the directions with a for loop', /\bfor\b/)],
     hints: ['Start with: for step in scan():', 'Inside the loop, an if / elif / else picks what to do for "forward", "right" and "left".'],
     xp: 60,
   },

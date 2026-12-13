@@ -72,3 +72,13 @@ describe('harder levels are honest', () => {
     expect(checkLevel(lv('directions'), 'move()\nmove()\nmove()\nturn_right()\nmove()\nmove()\nturn_left()\nmove()\nmove()').ok).toBe(false);
   });
 });
+
+describe('tips for common mistakes', () => {
+  it('explains comparing scan() to one word', () => {
+    const lv = LEVELS.find((l) => l.id === 'directions')!;
+    const r = checkLevel(lv, 'if scan() == "forward":\n    move()\nelif scan() == "right":\n    turn_right()\nelse:\n    turn_left()');
+    expect(r.ok).toBe(false);
+    expect(r.tips.join()).toContain('whole list');
+    expect(r.codeFails.join()).toContain('for loop');
+  });
+});
