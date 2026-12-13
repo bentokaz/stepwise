@@ -9,16 +9,17 @@ import { initFeedback } from './ui/feedback';
 import { applyAccent, initRewards, toastNew } from './ui/rewards';
 import { cloudSoon, initCloud } from './ui/cloud';
 import { breakButtonHTML, initBrainBreaks } from './ui/brainbreak';
+import { initLab } from './lab/ui';
 
-/* Routing on the URL hash: #lessons (or nothing) is the menu, #<lesson id> is practice. */
-type View = 'menu' | 'practice';
+/* Routing on the URL hash: #lessons (or nothing) is the menu, #<lesson id> is practice, #lab/<level> is the Code Lab. */
+type View = 'menu' | 'practice' | 'lab';
 let view: View | '' = '';
 const menuEl = $('#menu');
 const practiceEl = $('#practice');
+const labEl = $('#lab');
 
-function show(el: HTMLElement, other: HTMLElement) {
-  other.hidden = true;
-  el.hidden = false;
+function show(el: HTMLElement) {
+  for (const v of [menuEl, practiceEl, labEl]) v.hidden = v !== el;
   el.style.animation = 'none';
   void el.offsetWidth;
   el.style.animation = '';
@@ -32,18 +33,26 @@ function route() {
     history.replaceState(null, '', '#' + S.topic);
     return;
   }
-  if (t) {
+  if (id === 'lab' || id.startsWith('lab/')) {
+    view = 'lab';
+    practice.active = false;
+    lab.active = true;
+    show(labEl);
+    lab.open(id.slice(4) || undefined);
+  } else if (t) {
     if (view === 'practice' && S.topic === id) return;
     view = 'practice';
     practice.active = true;
-    show(practiceEl, menuEl);
+    lab.active = false;
+    show(practiceEl);
     practice.open(id);
   } else {
     if (view === 'menu') return;
     view = 'menu';
     practice.active = false;
+    lab.active = false;
     renderMenu();
-    show(menuEl, practiceEl);
+    show(menuEl);
     toastNew();
     cloudSoon();
   }
@@ -58,9 +67,10 @@ const pad = initNotepad();
 const graph = initGraph();
 const practice = initPractice(go, pad, graph);
 initMenu(go);
+const lab = initLab(go);
 initFeedback();
 const showBreaks = () => document.querySelectorAll('.bbslot').forEach((el) => (el.innerHTML = breakButtonHTML()));
-initBrainBreaks(() => practice.active, showBreaks);
+initBrainBreaks(() => practice.active || lab.active, showBreaks);
 showBreaks();
 initRewards(() => {
   if (view === 'menu') renderMenu();
@@ -71,6 +81,7 @@ const saveChanged = () => {
   applyAccent();
   showBreaks();
   if (view === 'menu') renderMenu();
+  else if (view === 'lab') lab.refresh();
   else practice.refresh();
 };
 initCloud(saveChanged);

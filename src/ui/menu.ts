@@ -5,6 +5,9 @@ import { S, diffOf, progress, save, setDiff } from '../state';
 import { $ } from './dom';
 import { currentTitle, levelLabel } from './rewards';
 import { sfx } from './sound';
+import { LEVELS } from '../lab/levels';
+
+const LAB_COUNT = LEVELS.filter((l) => !l.sandbox).length;
 
 export const fmtPts = (p: number): string => (Number.isInteger(p) ? String(p) : p.toFixed(1));
 const ticks = (p: number) =>
@@ -47,7 +50,13 @@ export function renderMenu(): void {
           })
           .join('')}</div></section>`;
   const old = groups.filter(isOld);
+  const labDone = S.lab?.done.length ?? 0;
+  const labCard = `<section class="group"><div class="gh"><span class="eyebrow">Learn to code</span></div><button class="labcard" data-lab>
+    <svg class="labpip" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="3.7" fill="var(--teal)"/><path d="M3.2 -1.3 L5 0 L3.2 1.3z" fill="var(--teal)"/><circle cx="1.3" cy="-1" r="1.25" fill="#fff"/><circle cx="1.75" cy="-1" r="0.55" fill="#111"/></svg>
+    <span class="lct"><b>Code Lab</b><span>Write real Python and watch Pip the robot run it, line by line. Fix your bugs until it works.</span></span>
+    <span class="lcs tnum">${labDone ? `${labDone}/${LAB_COUNT} levels` : 'Start →'}</span></button></section>`;
   $('#groups').innerHTML =
+    labCard +
     groups.filter((g) => !isOld(g)).map(section).join('') +
     (old.length
       ? `<details class="arch"${archOpen ? ' open' : ''}><summary>Archive <span class="tnum">${old.length}</span><span class="sub">Finished tests. You can still practise them.</span></summary><div class="archin">${old.map(section).join('')}</div></details>`
@@ -67,6 +76,7 @@ export function initMenu(go: (hash: string) => void): void {
       document.querySelector<HTMLElement>(`[data-set="${set}"][data-diff="${diff}"]`)?.focus({ preventScroll: true });
       return;
     }
+    if ((e.target as Element).closest('[data-lab]')) return go('lab');
     const ar = (e.target as Element).closest<HTMLElement>('[data-arch]');
     if (ar) {
       const g = ar.dataset.arch!, list = S.archived ?? [];

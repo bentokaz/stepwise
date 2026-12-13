@@ -18,6 +18,7 @@ import { checkJp } from '../japanese/kana';
 import { recentlyActive } from './brainbreak';
 import { checkCode, escHTML as escCode, outBlock } from '../code/check';
 import { errorText } from '../code/py';
+import { codeKeys } from '../code/editor';
 
 type Phase = 'ask' | 'solved' | 'revealed';
 
@@ -777,40 +778,10 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
     }
   }
 
-  /** A small code editor: Enter keeps the indent (and adds one after a colon), Tab indents, Ctrl/⌘+Enter runs. */
   function codeKey(e: KeyboardEvent) {
-    const v = txt.value, a = txt.selectionStart, b = txt.selectionEnd;
-    const lineStart = v.lastIndexOf('\n', a - 1) + 1;
-    const put = (text: string, from = a, to = b, caret = from + text.length) => {
-      txt.setRangeText(text, from, to, 'end');
-      txt.setSelectionRange(caret, caret);
-      txt.dispatchEvent(new Event('input'));
-    };
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      return check();
-    }
-    if (e.key === 'Enter' && !e.shiftKey && P!.code!.mode === 'write') {
-      e.preventDefault();
-      const line = v.slice(lineStart, a);
-      const indent = /^ */.exec(line)![0] + (/:\s*$/.test(line) ? '    ' : '');
-      return put('\n' + indent);
-    }
-    if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && P!.code!.mode === 'write') {
-      e.preventDefault();
-      if (e.shiftKey) {
-        const n = /^ {1,4}/.exec(v.slice(lineStart))?.[0].length ?? 0;
-        if (n) put('', lineStart, lineStart + n, Math.max(lineStart, a - n));
-        return;
-      }
-      return put('    ');
-    }
-    if (e.key === 'Backspace' && a === b && a > lineStart && /^ +$/.test(v.slice(lineStart, a))) {
-      e.preventDefault();
-      const n = (a - lineStart) % 4 || 4;
-      return put('', a - n, a);
-    }
+    codeKeys(e, txt, { indent: P!.code!.mode === 'write', run: check });
   }
+
   for (const el of [inp, px, py])
     el.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;

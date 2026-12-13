@@ -10,7 +10,7 @@ import type { Problem, Topic } from '../math/topics';
 import { codeBlock, escHTML, expected, normOut, outBlock, type CodeSpec, type CodeTest } from './check';
 import { runPy } from './py';
 
-const GROUP = 'Learn to code: Python';
+const GROUP = 'Python drills';
 const shuffle = <T>(a: T[]): T[] => [...a].sort(() => Math.random() - 0.5);
 const NAMES = ['Ava', 'Kai', 'Mia', 'Leo', 'Zoe', 'Sam', 'Noah', 'Lily', 'Max', 'Ella', 'Ravi', 'Yuki', 'Omar', 'Ivy'];
 const FOODS = ['pizza', 'tacos', 'ramen', 'sushi', 'pancakes', 'noodles', 'burgers', 'dumplings', 'curry', 'waffles'];

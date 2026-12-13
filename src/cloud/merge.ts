@@ -16,6 +16,8 @@ export interface CloudDoc {
   set: Record<string, unknown> & { u: number };
   t: Record<string, TopicProgress>;
   best: { streak: number; stack: number; tap: number; games: Record<string, number> };
+  /** Finished Code Lab levels (kept from every browser). */
+  lab: string[];
 }
 
 const SETTINGS = ['topic', 'streak', 'sound', 'screen', 'title', 'accent', 'toolsMin', 'diff', 'archived', 'newRewards', 'workSec'] as const;
@@ -45,6 +47,7 @@ export function toDoc(s: SaveData): CloudDoc {
     set,
     t,
     best: { streak: s.best, stack: s.bestStack ?? 0, tap: s.bestTap ?? 0, games: { ...(s.bestGames ?? {}) } },
+    lab: [...(s.lab?.done ?? [])],
   };
 }
 
@@ -74,7 +77,8 @@ export function readDoc(raw: unknown): CloudDoc {
   const b = obj(d.best), set = obj(d.set);
   const games: Record<string, number> = {};
   for (const [id, v] of Object.entries(obj(b.games))) if (typeof v === 'number' && Number.isFinite(v) && v > 0) games[id] = v;
-  return { v: 1, devs, set: { ...set, u: num(set.u) }, t, best: { streak: num(b.streak), stack: num(b.stack), tap: num(b.tap), games } };
+  const lab = Array.isArray(d.lab) ? d.lab.filter((x): x is string => typeof x === 'string') : [];
+  return { v: 1, devs, set: { ...set, u: num(set.u) }, t, best: { streak: num(b.streak), stack: num(b.stack), tap: num(b.tap), games }, lab };
 }
 
 const newer = (a: Counter, b: Counter) => (b.seq > a.seq || (b.seq === a.seq && b.xp > a.xp) ? b : a);
@@ -109,6 +113,7 @@ export function mergeDocs(a: CloudDoc, b: CloudDoc): CloudDoc {
       tap: Math.max(a.best.tap, b.best.tap),
       games: mergeGames(a.best.games, b.best.games),
     },
+    lab: [...new Set([...a.lab, ...b.lab])],
   };
 }
 
@@ -124,6 +129,10 @@ export function applyDoc(s: SaveData, doc: CloudDoc, known: (id: string) => bool
   s.bestStack = doc.best.stack;
   s.bestTap = doc.best.tap;
   s.bestGames = { ...doc.best.games };
+  if (doc.lab.length) {
+    const ls = (s.lab ??= { done: [], code: {} });
+    ls.done = [...new Set([...ls.done, ...doc.lab])];
+  }
   if (doc.set.u > s.u) {
     const rec = s as unknown as Record<string, unknown>;
     for (const k of SETTINGS) {

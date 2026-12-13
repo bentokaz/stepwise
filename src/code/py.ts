@@ -641,6 +641,12 @@ export interface RunOptions {
   /** Echo what the user "typed" after the prompt, like a terminal. */
   echo?: boolean;
   maxSteps?: number;
+  /** Extra built-in functions (the Code Lab's robot commands). */
+  builtins?: Record<string, (args: V[], kw: Record<string, V>) => V>;
+  /** Called before each line runs (and each time round a loop), with the variables in scope. */
+  onLine?: (line: number, globals: Map<string, V>, locals?: Map<string, V>) => void;
+  /** Called with everything the program prints. */
+  onWrite?: (s: string) => void;
 }
 export interface RunResult {
   out: string;
@@ -752,10 +758,12 @@ class Interp {
       nargs('type', args, 1);
       return new PyType(typeName(args[0]));
     });
+    for (const [name, f] of Object.entries(opt.builtins ?? {})) b(name, f);
   }
 
   write(s: string) {
     this.out += s;
+    this.opt.onWrite?.(s);
     if (this.out.length > 20000) throw new PyError('OutputLimit', 'your program printed too much (more than 20,000 characters). Is a loop running too many times?');
   }
   tick() {
@@ -1065,6 +1073,7 @@ class Interp {
     for (const s of body) {
       this.line = s.line;
       this.tick();
+      this.opt.onLine?.(s.line, this.globals, L);
       switch (s.k) {
         case 'expr':
           this.eval(s.e, L);
@@ -1089,6 +1098,7 @@ class Interp {
           while (truthy(this.eval(s.test, L))) {
             this.line = s.line;
             this.tick();
+            this.opt.onLine?.(s.line, this.globals, L);
             try {
               this.run(s.body, L);
             } catch (e) {
@@ -1104,6 +1114,7 @@ class Interp {
           for (let i = 0; it instanceof Range ? i < n : i < items!.length; i++) {
             this.line = s.line;
             this.tick();
+            this.opt.onLine?.(s.line, this.globals, L);
             this.assign(s.target, it instanceof Range ? it.at(i) : items![i], L);
             try {
               this.run(s.body, L);
@@ -1159,6 +1170,7 @@ export function hintFor(type: string, msg: string): string {
   if (type === 'SyntaxError') return 'Python couldn’t read this line. Check for missing brackets, quotes, commas or a colon.';
   if (type === 'EOFError') return 'Your program asked for input() more times than the test gives it.';
   if (type === 'AttributeError') return 'That method doesn’t exist for this type of value. Check the spelling.';
+  if (type === 'Crash') return 'Watch Pip run to see where it went wrong. Count the squares again, or check which way Pip is facing before it moves.';
   if (type === 'Timeout') return 'In a while loop, make sure something inside the loop changes so the condition becomes False.';
   return '';
 }

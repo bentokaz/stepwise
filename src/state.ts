@@ -44,6 +44,10 @@ export interface SaveData {
   accent?: string;
   /** Lesson groups moved to the archive. */
   archived?: string[];
+  /** Code Lab: finished levels, saved code per level, and the last level open. */
+  lab?: { done: string[]; code: Record<string, string>; last?: string };
+  /** Code Lab replay speed (0 slow … 5 fast). */
+  labSpeed?: number;
   /** This browser's id, its save count, and when it last saved. */
   dev: string;
   seq: number;
