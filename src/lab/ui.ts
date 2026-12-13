@@ -397,7 +397,15 @@ export function initLab(go: (hash: string) => void): Lab {
     }
     failedRuns++;
     const parts: string[] = [];
-    if (r.trace.error) parts.push(`<b>Your program crashed on line ${r.trace.error.line}.</b> Fix that line and run it again.`);
+    if (r.trace.error) {
+      const t = r.target, p = r.trace.world.painted;
+      const paintOk = !!t && t.size === p.size && [...t].every(([c, col]) => p.get(c) === col);
+      parts.push(
+        paintOk
+          ? `<b>So close! The painting is perfect</b>, but then Pip crashed on line ${r.trace.error.line}. The program has to finish without crashing. What is Pip trying to do after the last square?`
+          : `<b>Your program crashed on line ${r.trace.error.line}.</b> Fix that line and run it again.`,
+      );
+    }
     else if (r.fails.length) parts.push(`<b>Not yet.</b>${list(r.fails)}`);
     else if (lv.maps.length > 1) {
       const bad = res.maps.map((m, i) => (m.ok ? 0 : i + 1)).filter(Boolean);
