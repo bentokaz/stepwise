@@ -51,6 +51,7 @@ export function initLab(go: (hash: string) => void): Lab {
       <div class="led" id="led">
         <div class="gut" aria-hidden="true"><div id="labGut"></div></div>
         <div class="hl" id="labHl" hidden></div>
+        <pre class="hlcode" aria-hidden="true"><div id="labHlCode"></div></pre>
         <textarea id="labCode" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Your Python code"></textarea>
       </div>
       <div class="lab-err" id="labErr" hidden></div>
@@ -102,6 +103,11 @@ export function initLab(go: (hash: string) => void): Lab {
     const n = Math.max(code.value.split('\n').length, 1);
     $('#labGut').innerHTML = Array.from({ length: n }, (_, i) => `<div>${i + 1}</div>`).join('');
     $('#labGut').style.transform = `translateY(${-code.scrollTop}px)`;
+    $('#labHlCode').innerHTML = highlight(code.value) + '\n';
+    syncCode();
+  }
+  function syncCode() {
+    $('#labHlCode').style.transform = `translate(${-code.scrollLeft}px, ${-code.scrollTop}px)`;
   }
   function setHL(line: number | null, kind: 'run' | 'err' = 'run') {
     const hl = $('#labHl');
@@ -119,6 +125,7 @@ export function initLab(go: (hash: string) => void): Lab {
     const line = Number(hl.dataset.line || 0);
     hl.style.transform = `translateY(${PAD + (line - 1) * LH - code.scrollTop}px)`;
     $('#labGut').style.transform = `translateY(${-code.scrollTop}px)`;
+    syncCode();
   }
   code.addEventListener('scroll', placeHL);
   let saveT = 0;

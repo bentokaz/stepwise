@@ -681,9 +681,6 @@ pre.code,pre.out,.pysamp,.txt.codein,.pyq code,.intro code{font-variant-ligature
 pre.code,pre.out{font-family:var(--mono);font-size:.82em;line-height:1.45;text-align:left;margin:0;padding:10px 14px;border:1px solid var(--line-2);background:var(--sunk);white-space:pre;overflow-x:auto;tab-size:4;color:var(--ink)}
 pre.out{background:var(--surface);border-style:dashed}
 pre.out i{color:var(--muted)}
-.c-kw{color:#8b5cf6;font-weight:600}.c-str{color:#16a34a}.c-num{color:#d9771b}.c-fn{color:#2a8fbf}.c-com{color:var(--muted);font-style:italic}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .c-kw{color:#b69cff}:root:not([data-theme="light"]) .c-str{color:#7fd88f}:root:not([data-theme="light"]) .c-fn{color:#6cc4ee}:root:not([data-theme="light"]) .c-num{color:#f3a45c}}
-:root[data-theme="dark"] .c-kw{color:#b69cff}:root[data-theme="dark"] .c-str{color:#7fd88f}:root[data-theme="dark"] .c-fn{color:#6cc4ee}:root[data-theme="dark"] .c-num{color:#f3a45c}
 .pyq{display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:left;font-size:clamp(14px,min(3.4cqw,7cqh),20px)}
 .pyq pre.code{font-size:.9em}
 .pytask{line-height:1.45}
@@ -823,3 +820,14 @@ kbd{font-family:var(--mono);font-size:.95em;border:1px solid var(--line-2);borde
 .scan code{font-family:var(--mono);background:var(--sunk);padding:2px 6px;color:var(--ink)}
 .lab-res .tip{margin-top:6px;font-size:14px;line-height:1.45}
 .lab-res .tip code{font-family:var(--mono);font-size:.9em;background:var(--sunk);padding:0 4px}
+
+/* Code colours: VS Code's Light+ and Dark+ themes */
+.c-kw{color:#af00db}.c-kw2{color:#0000ff}.c-str{color:#a31515}.c-num{color:#098658}.c-fn{color:#795e26}.c-var{color:#001080}.c-com{color:#008000;font-style:italic}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .c-kw{color:#c586c0}:root:not([data-theme="light"]) .c-kw2{color:#569cd6}:root:not([data-theme="light"]) .c-str{color:#ce9178}:root:not([data-theme="light"]) .c-num{color:#b5cea8}:root:not([data-theme="light"]) .c-fn{color:#dcdcaa}:root:not([data-theme="light"]) .c-var{color:#9cdcfe}:root:not([data-theme="light"]) .c-com{color:#6a9955}}
+:root[data-theme="dark"] .c-kw{color:#c586c0}:root[data-theme="dark"] .c-kw2{color:#569cd6}:root[data-theme="dark"] .c-str{color:#ce9178}:root[data-theme="dark"] .c-num{color:#b5cea8}:root[data-theme="dark"] .c-fn{color:#dcdcaa}:root[data-theme="dark"] .c-var{color:#9cdcfe}:root[data-theme="dark"] .c-com{color:#6a9955}
+/* Code Lab editor: a coloured copy under a see-through textarea */
+.led .hlcode{position:absolute;inset:0 0 0 38px;margin:0;padding:8px 10px;font:inherit;line-height:20px;white-space:pre;overflow:hidden;pointer-events:none;color:var(--ink);tab-size:4;background:transparent;border:0}
+.led .hlcode>div{will-change:transform}
+.led textarea{color:transparent;caret-color:var(--ink);z-index:1}
+.led textarea::selection{background:color-mix(in srgb,var(--teal) 35%,transparent);color:transparent}
+.led textarea::placeholder{color:var(--muted)}

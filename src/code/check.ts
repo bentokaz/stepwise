@@ -66,19 +66,33 @@ export function checkCode(raw: string, spec: CodeSpec): CodeResult {
 
 /* ---------------- showing code ---------------- */
 
-const KW = new Set('if elif else for while in def return and or not True False None break continue pass is'.split(' '));
+/** Control-flow keywords (pink in VS Code) and other keywords and constants (blue). */
+const CTRL = new Set('if elif else for while in return break continue pass and or not is'.split(' '));
+const KW2 = new Set('def True False None class lambda global'.split(' '));
 const BI = new Set('print input len range int str float round max min sum abs sorted list type'.split(' '));
 export const escHTML = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Light syntax colouring for Python code. */
+/** Syntax colouring for Python code, using the same categories as VS Code. */
 export function highlight(code: string): string {
-  return code.replace(/(#.*$)|([fF]?"(?:[^"\\]|\\.)*"|[fF]?'(?:[^'\\]|\\.)*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b|([^#"'\w]+)/gm, (m, com, s, num, word, other) => {
-    if (com) return `<span class="c-com">${escHTML(com)}</span>`;
-    if (s) return `<span class="c-str">${escHTML(s)}</span>`;
-    if (num) return `<span class="c-num">${num}</span>`;
-    if (word) return KW.has(word) ? `<span class="c-kw">${word}</span>` : BI.has(word) ? `<span class="c-fn">${word}</span>` : word;
-    return escHTML(other ?? m);
-  });
+  let afterDef = false;
+  return code.replace(
+    /(#.*$)|([fF]?"(?:[^"\\\n]|\\.)*"?|[fF]?'(?:[^'\\\n]|\\.)*'?)|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b|([^#"'\w]+)/gm,
+    (m, com, str, num, word, other, offset: number, all: string) => {
+      if (com) return `<span class="c-com">${escHTML(com)}</span>`;
+      if (str) return `<span class="c-str">${escHTML(str)}</span>`;
+      if (num) return `<span class="c-num">${num}</span>`;
+      if (word) {
+        const wasDef = afterDef;
+        afterDef = word === 'def';
+        if (CTRL.has(word)) return `<span class="c-kw">${word}</span>`;
+        if (KW2.has(word)) return `<span class="c-kw2">${word}</span>`;
+        const call = /^\s*\(/.test(all.slice(offset + word.length));
+        if (wasDef || call || BI.has(word)) return `<span class="c-fn">${word}</span>`;
+        return `<span class="c-var">${word}</span>`;
+      }
+      return escHTML(other ?? m);
+    },
+  );
 }
 
 export const codeBlock = (code: string): string => `<pre class="code">${highlight(code)}</pre>`;
