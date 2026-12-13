@@ -16,7 +16,7 @@ import { pointsFound } from '../music/written';
 import { checkAlg } from '../math/algcheck';
 import { checkJp } from '../japanese/kana';
 import { recentlyActive } from './brainbreak';
-import { checkCode, escHTML as escCode, outBlock } from '../code/check';
+import { checkCode, escHTML as escCode, highlight, outBlock } from '../code/check';
 import { errorText } from '../code/py';
 import { codeKeys } from '../code/editor';
 
@@ -131,6 +131,19 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   let stage: 'table' | 'plot' | 'answer' = 'answer';
   let cells: HTMLInputElement[] = [];
   const txt = $<HTMLTextAreaElement>('#txt');
+  /* Live syntax colouring: a coloured copy of the code sits under the (see-through) textarea. */
+  const txtWrap = document.createElement('div');
+  txtWrap.className = 'txtwrap';
+  txtWrap.innerHTML = '<pre class="hlpre" aria-hidden="true"><div></div></pre>';
+  txt.before(txtWrap);
+  txtWrap.append(txt);
+  const hlInner = txtWrap.querySelector<HTMLElement>('.hlpre > div')!;
+  function paintCode() {
+    if (!txtWrap.classList.contains('code')) return;
+    hlInner.innerHTML = highlight(txt.value) + '\n';
+    hlInner.style.transform = `translate(${-txt.scrollLeft}px, ${-txt.scrollTop}px)`;
+  }
+  txt.addEventListener('scroll', () => (hlInner.style.transform = `translate(${-txt.scrollLeft}px, ${-txt.scrollTop}px)`));
   let lastFound: { label: string; ok: boolean }[] = [];
   const mode = () => (stage !== 'answer' ? stage : (P?.kind ?? 'num'));
   const tableBox = () => $('#qmath').querySelector<HTMLElement>('.tside') ?? field;
@@ -161,6 +174,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
           : 'Write your answer. Enter to submit, Shift+Enter for a new line.';
     txt.classList.toggle('jpin', m === 'jp');
     txt.classList.toggle('codein', m === 'code');
+    txtWrap.classList.toggle('code', m === 'code' && P?.code?.mode === 'write');
     txt.spellcheck = m !== 'code';
     for (const a of ['autocapitalize', 'autocorrect', 'autocomplete']) m === 'code' ? txt.setAttribute(a, 'off') : txt.removeAttribute(a);
     kbtn.hidden = m === 'choice' || m === 'plot' || m === 'text' || m === 'alg' || m === 'jp' || m === 'code';
@@ -770,6 +784,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   /** The code editor grows with the program (6 to 14 lines); fitQ then makes the question fit what's left. */
   function sizeEditor() {
     if (mode() !== 'code') return void (txt.style.height = '');
+    paintCode();
     const lines = txt.value.split('\n').length;
     const h = `${Math.min(14, Math.max(P!.code!.mode === 'predict' ? 4 : 6, lines + 1)) * 20 + 18}px`;
     if (txt.style.height !== h) {

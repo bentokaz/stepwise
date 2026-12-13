@@ -831,3 +831,14 @@ kbd{font-family:var(--mono);font-size:.95em;border:1px solid var(--line-2);borde
 .led textarea{color:transparent;caret-color:var(--ink);z-index:1}
 .led textarea::selection{background:color-mix(in srgb,var(--teal) 35%,transparent);color:transparent}
 .led textarea::placeholder{color:var(--muted)}
+/* Python drills: live colouring under the code box */
+.txtwrap{display:contents}
+.txtwrap .hlpre{display:none}
+.txtwrap.code{display:flex;position:relative;flex:1;min-width:0;align-self:flex-start;background:var(--surface);border-radius:var(--r)}
+.txtwrap.code:has(> .txt[hidden]){display:none}
+.txtwrap.code:has(> .txt.ok){background:var(--lime-soft)}
+.txtwrap.code:has(> .txt.bad){background:var(--bad-soft)}
+.txtwrap.code .hlpre{display:block;position:absolute;inset:0;margin:0;border:1.5px solid transparent;padding:8px 10px;font-family:var(--mono);font-size:14px;line-height:20px;white-space:pre;overflow:hidden;pointer-events:none;tab-size:4;font-variant-ligatures:none;color:var(--ink);background:transparent}
+.txtwrap.code .txt.codein{position:relative;color:transparent;caret-color:var(--ink);background:transparent}
+.txtwrap.code .txt.codein::selection{background:color-mix(in srgb,var(--teal) 35%,transparent);color:transparent}
+.txtwrap.code .txt.codein::placeholder{color:var(--muted)}

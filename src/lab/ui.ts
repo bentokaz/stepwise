@@ -414,12 +414,15 @@ export function initLab(go: (hash: string) => void): Lab {
       );
     }
     else if (r.fails.length) parts.push(`<b>Not yet.</b>${list(r.fails)}`);
-    else if (lv.maps.length > 1) {
+    else if (lv.maps.length > 1 && !res.maps.every((m) => m.ok)) {
       const bad = res.maps.map((m, i) => (m.ok ? 0 : i + 1)).filter(Boolean);
       parts.push(`<b>Map ${cur + 1} works!</b> But not map ${bad.join(' or ')}. Click ${bad.length > 1 ? 'one' : 'it'} above to watch what happens. `);
     }
     const allMapsOk = res.maps.every((m) => m.ok);
-    if (!r.trace.error && res.codeFails.length) parts.push(`${allMapsOk ? '<b>It works, but…</b>' : '<div class="sub">Also:</div>'}${list(res.codeFails)}`);
+    if (!r.trace.error && res.codeFails.length)
+      parts.push(
+        `${allMapsOk ? `<b>Your program works${lv.maps.length > 1 ? ` on all ${lv.maps.length} maps` : ''}!</b> But this level is practising something, so there’s one more thing to do:` : '<div class="sub">Also:</div>'}${list(res.codeFails)}`,
+      );
     if (!r.trace.error && lv.needOut && r.want && r.fails.some((f) => /console/i.test(f)))
       parts.push(`<div class="pycmp"><div><span class="eyebrow">Your console</span><pre class="out">${escHTML(r.trace.out.trimEnd()) || '<i>(nothing)</i>'}</pre></div><div><span class="eyebrow">It should show</span><pre class="out">${escHTML(r.want.out.trimEnd())}</pre></div></div>`);
     if (res.tips.length) parts.push(res.tips.map((t) => `<div class="tip">💡 ${t}</div>`).join(''));
