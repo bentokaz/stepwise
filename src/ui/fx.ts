@@ -47,7 +47,7 @@ export function floatXP(n: number, anchor: Element, text = `+${n} XP`): void {
 }
 
 /** The success screens you can pick in Rewards. */
-export type Screen = 'tiles' | 'shockwave' | 'stripes' | 'rain' | 'blinds' | 'curtain' | 'checker' | 'bars' | 'pixels' | 'wipe';
+export type Screen = 'tiles' | 'shockwave' | 'stripes' | 'rain' | 'blinds' | 'curtain' | 'checker' | 'bars' | 'pixels' | 'wipe' | 'iris' | 'spiral' | 'zipper' | 'ripple' | 'mosaic' | 'fireworks';
 
 const EASE_IN = 'cubic-bezier(.2,.9,.3,1.12)';
 const EASE_OUT = 'cubic-bezier(.55,0,.85,.35)';
@@ -163,6 +163,56 @@ export function bigWin(origin: Element, gain: number, streak: number, first: boo
     const D = Math.hypot(W, H);
     piece(`left:${W / 2 - D}px;top:${H / 2 - D}px;width:${2 * D}px;height:${2 * D}px;background:${main}`, 'rotate(35deg) translateX(-100%)', 'rotate(35deg) translateX(0)', 'rotate(35deg) translateX(100%)', 0);
     piece(`left:${W / 2 - D}px;top:${H / 2 - 6}px;width:${2 * D}px;height:12px;background:${alt}`, 'rotate(35deg) scaleX(0)', 'rotate(35deg) scaleX(1)', 'rotate(35deg) scaleX(0)', 120);
+  } else if (screen === 'iris') {
+    // a circle opens from the answer, with a ring of the other colour just behind it
+    const size = 2 * maxD + 40;
+    piece(`left:${ox - size / 2}px;top:${oy - size / 2}px;width:${size}px;height:${size}px;border-radius:50%;background:${alt}`, 'scale(0)', 'scale(1)', 'scale(0)', 0);
+    piece(`left:${ox - size / 2}px;top:${oy - size / 2}px;width:${size}px;height:${size}px;border-radius:50%;background:${main}`, 'scale(0)', 'scale(.985)', 'scale(0)', 70);
+  } else if (screen === 'spiral') {
+    // tiles arrive in a spiral sweep around the answer
+    const size = Math.ceil(Math.max(W, H) / 12), cols = Math.ceil(W / size), rows = Math.ceil(H / size);
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const x = c * size + size / 2, y = r * size + size / 2;
+        const a = (Math.atan2(y - oy, x - ox) + Math.PI) / (2 * Math.PI), d = Math.hypot(x - ox, y - oy) / maxD;
+        piece(`left:${c * size}px;top:${r * size}px;width:${size + 1}px;height:${size + 1}px;background:${(Math.floor(a * 8) % 4 === 0) ? alt : main}`, 'scale(0) rotate(-90deg)', 'scale(1) rotate(0)', 'scale(0) rotate(90deg)', ((a + d) % 1) * 300);
+      }
+  } else if (screen === 'zipper') {
+    // teeth slide in from the top and bottom and interlock
+    const n = 16, cw = W / n;
+    for (let i = 0; i < n; i++) {
+      const down = i % 2 === 0;
+      piece(`left:${i * cw - 1}px;top:0;width:${cw + 2}px;height:${H}px;background:${i % 8 === 3 ? alt : main}`, `translateY(${down ? -101 : 101}%)`, 'translateY(0)', `translateY(${down ? 101 : -101}%)`, Math.abs(i * cw - ox) / W * 220);
+    }
+  } else if (screen === 'ripple') {
+    // bands of colour ripple outwards from the answer
+    const size = Math.ceil(Math.max(W, H) / 16), cols = Math.ceil(W / size), rows = Math.ceil(H / size);
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const d = Math.hypot(c * size + size / 2 - ox, r * size + size / 2 - oy) / maxD;
+        piece(`left:${c * size}px;top:${r * size}px;width:${size + 1}px;height:${size + 1}px;border-radius:30%;background:${Math.floor(d * 7) % 2 ? alt : main}`, 'scale(0)', 'scale(1.15)', 'scale(0)', d * 320);
+      }
+  } else if (screen === 'mosaic') {
+    // tiles in mixed shades spin in at random
+    const size = Math.ceil(Math.max(W, H) / 14), cols = Math.ceil(W / size), rows = Math.ceil(H / size);
+    const shades = [main, alt, `color-mix(in srgb, ${main} 70%, var(--ink))`, `color-mix(in srgb, ${main} 60%, var(--surface))`];
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++)
+        piece(`left:${c * size}px;top:${r * size}px;width:${size + 1}px;height:${size + 1}px;background:${shades[Math.floor(Math.random() * 4)]}`, `scale(0) rotate(${R(-180, 180)}deg)`, 'scale(1) rotate(0)', `scale(0) rotate(${R(-180, 180)}deg)`, Math.random() * 260);
+  } else if (screen === 'fireworks') {
+    // bursts of squares go off around the screen until it's covered
+    const size = Math.ceil(Math.max(W, H) / 13), cols = Math.ceil(W / size), rows = Math.ceil(H / size);
+    const bursts = [[ox, oy], ...Array.from({ length: 4 }, () => [Math.random() * W, Math.random() * H])];
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const x = c * size + size / 2, y = r * size + size / 2;
+        let best = Infinity, which = 0;
+        bursts.forEach(([bx, by], i) => {
+          const t = i * 90 + Math.hypot(x - bx, y - by) / maxD * 260;
+          if (t < best) (best = t), (which = i);
+        });
+        piece(`left:${c * size}px;top:${r * size}px;width:${size + 1}px;height:${size + 1}px;background:${which % 2 ? alt : main}`, 'scale(0) rotate(45deg)', 'scale(1) rotate(0)', 'scale(0) rotate(-45deg)', best);
+      }
   } else {
     // curtain: two halves meet in the middle, then lift away
     piece(`left:0;top:0;width:${W / 2 + 1}px;height:${H}px;background:${main}`, 'translateX(-101%)', 'translateX(0)', 'translateY(-101%)', 0);

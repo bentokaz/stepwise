@@ -1,5 +1,5 @@
 /**
- * Brain breaks: every 10 minutes of engaged work earns a 2-minute break. Breaks stack (up to 6),
+ * Brain breaks: every 25 minutes of engaged work earns a 5-minute break (the pomodoro rhythm). Breaks stack (up to 6),
  * so there's no rush to spend one. A break only starts when you click the button; then you pick
  * a quick game, and when the timer runs out you go straight back to work.
  * "Engaged" = a lesson is open, the tab is visible, and you've typed, clicked or tapped in the last minute.
@@ -11,8 +11,8 @@ import { MORE_GAMES } from './games';
 
 type Game = 'stack' | 'tap' | keyof typeof MORE_GAMES;
 
-const EARN_SEC = 600;
-const BREAK_SEC = 120;
+const EARN_SEC = 1500;
+const BREAK_SEC = 300;
 const MAX = 6;
 const IDLE_SEC = 60;
 
@@ -110,7 +110,7 @@ function clock() {
     clearInterval(timer);
     stopGame?.();
     stopGame = null;
-    $('#bbStage').innerHTML = `<div class="bb-pick"><h2>Break over</h2><p>Back to it. Your next break is ${breaksBanked() ? 'already banked' : '10 minutes of work away'}.</p><button class="btn primary" data-bb-end>Back to work</button></div>`;
+    $('#bbStage').innerHTML = `<div class="bb-pick"><h2>Break over</h2><p>Back to it. Your next break is ${breaksBanked() ? 'already banked' : '25 minutes of work away'}.</p><button class="btn primary" data-bb-end>Back to work</button></div>`;
     sfx.done();
   }
 }

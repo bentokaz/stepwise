@@ -46,6 +46,10 @@ export interface SaveData {
   archived?: string[];
   /** Code Lab: finished levels, saved code per level, and the last level open. */
   lab?: { done: string[]; code: Record<string, string>; last?: string };
+  /** Achievements earned (ids from badges.ts). */
+  badges?: string[];
+  /** Pip's colour reward id. */
+  pip?: string;
   /** Code Lab replay speed (0 slow … 5 fast). */
   labSpeed?: number;
   /** This browser's id, its save count, and when it last saved. */

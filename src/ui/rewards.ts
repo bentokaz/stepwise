@@ -8,14 +8,18 @@ import { S, save } from '../state';
 import { $ } from './dom';
 import { bigWin, type Screen } from './fx';
 import { sfx } from './sound';
+import { BADGES, earnBadges, findBadge, hasBadge } from './badges';
 
 export interface Reward {
   id: string;
-  kind: 'screen' | 'accent' | 'title';
+  kind: 'screen' | 'accent' | 'title' | 'pip';
   name: string;
+  /** XP needed (ignored when `need` is set). */
   xp: number;
+  /** An achievement that unlocks it instead of XP. */
+  need?: string;
   desc: string;
-  /** Accent swatch colours [light, dark]. */
+  /** Accent swatch colours [light, dark]; Pip colours use the first. */
   colors?: [string, string];
 }
 
@@ -30,6 +34,12 @@ export const REWARDS: Reward[] = [
   { id: 'bars', kind: 'screen', name: 'Bars', xp: 1800, desc: 'Bars slide in from both sides.' },
   { id: 'pixels', kind: 'screen', name: 'Pixel dissolve', xp: 2500, desc: 'The screen fizzes in pixel by pixel.' },
   { id: 'wipe', kind: 'screen', name: 'Diagonal wipe', xp: 3500, desc: 'One huge slanted sweep, corner to corner.' },
+  { id: 'iris', kind: 'screen', name: 'Iris', xp: 5000, desc: 'A circle opens out from your answer, ringed in colour.' },
+  { id: 'spiral', kind: 'screen', name: 'Spiral', xp: 6500, desc: 'Tiles sweep round in a spiral.' },
+  { id: 'zipper', kind: 'screen', name: 'Zipper', xp: 8500, desc: 'Teeth close in from the top and bottom.' },
+  { id: 'ripple', kind: 'screen', name: 'Ripple', xp: 12000, desc: 'Rings of colour ripple out from your answer.' },
+  { id: 'mosaic', kind: 'screen', name: 'Mosaic', xp: 0, need: 'b-hard15', desc: 'Spinning tiles in every shade.' },
+  { id: 'fireworks', kind: 'screen', name: 'Fireworks', xp: 0, need: 'b-streak25', desc: 'Bursts of squares go off all over the screen.' },
   { id: 'lime', kind: 'accent', name: 'Lime', xp: 0, desc: 'The original.', colors: ['#D2F26A', '#C9EE5A'] },
   { id: 'sky', kind: 'accent', name: 'Sky', xp: 150, desc: 'A bright, clear blue.', colors: ['#8FD3FF', '#7CC8F8'] },
   { id: 'mint', kind: 'accent', name: 'Mint', xp: 275, desc: 'Fresh and calm.', colors: ['#8EF0C8', '#7AE6BA'] },
@@ -42,6 +52,12 @@ export const REWARDS: Reward[] = [
   { id: 'ruby', kind: 'accent', name: 'Ruby', xp: 4000, desc: 'Bold red.', colors: ['#FF8A98', '#FF7A8A'] },
   { id: 'ice', kind: 'accent', name: 'Ice', xp: 5000, desc: 'Pale and cool.', colors: ['#BFE9FF', '#B0E2FF'] },
   { id: 'platinum', kind: 'accent', name: 'Platinum', xp: 7500, desc: 'For the very few.', colors: ['#E6E9EC', '#DCE1E5'] },
+  { id: 'lavender', kind: 'accent', name: 'Lavender', xp: 9000, desc: 'Calm purple-blue.', colors: ['#C9C2FF', '#BBB2FF'] },
+  { id: 'lemon', kind: 'accent', name: 'Lemon', xp: 11000, desc: 'Sharp and sunny.', colors: ['#F7EE6B', '#F2E85A'] },
+  { id: 'bubblegum', kind: 'accent', name: 'Bubblegum', xp: 14000, desc: 'Loud pink.', colors: ['#FF9FE0', '#FF8CD8'] },
+  { id: 'jade', kind: 'accent', name: 'Jade', xp: 18000, desc: 'Deep green stone.', colors: ['#7FE0A8', '#6ED69A'] },
+  { id: 'aurora', kind: 'accent', name: 'Aurora', xp: 0, need: 'b-50', desc: 'Northern-lights green.', colors: ['#A6FFDF', '#93F7D3'] },
+  { id: 'sunset', kind: 'accent', name: 'Sunset', xp: 0, need: 'b-subjects', desc: 'Orange sky.', colors: ['#FFAE70', '#FFA05C'] },
   { id: 't-new', kind: 'title', name: 'Newcomer', xp: 0, desc: 'Everyone starts somewhere.' },
   { id: 't-learner', kind: 'title', name: 'Learner', xp: 100, desc: 'Getting going.' },
   { id: 't-focused', kind: 'title', name: 'Locked in', xp: 300, desc: 'Staying on task.' },
@@ -52,7 +68,23 @@ export const REWARDS: Reward[] = [
   { id: 't-master', kind: 'title', name: 'Master', xp: 3500, desc: 'Lessons fear you.' },
   { id: 't-legend', kind: 'title', name: 'Legend', xp: 5000, desc: 'People talk about you.' },
   { id: 't-grand', kind: 'title', name: 'Grandmaster', xp: 7500, desc: 'Almost the top.' },
-  { id: 't-mythic', kind: 'title', name: 'Mythic', xp: 10000, desc: 'The very top.' },
+  { id: 't-mythic', kind: 'title', name: 'Mythic', xp: 10000, desc: 'Almost nobody gets here.' },
+  { id: 't-immortal', kind: 'title', name: 'Immortal', xp: 13000, desc: 'You just keep going.' },
+  { id: 't-cosmic', kind: 'title', name: 'Cosmic', xp: 17000, desc: 'Out of this world.' },
+  { id: 't-beyond', kind: 'title', name: 'Beyond', xp: 25000, desc: 'Past the top.' },
+  { id: 't-coder', kind: 'title', name: 'Coder', xp: 0, need: 'b-lab-all', desc: 'Finished every Code Lab level.' },
+  { id: 't-hardcore', kind: 'title', name: 'Hardcore', xp: 0, need: 'b-hard15', desc: 'Hard mode is your normal mode.' },
+  { id: 't-untouchable', kind: 'title', name: 'Untouchable', xp: 0, need: 'b-streak50', desc: '50 in a row.' },
+  { id: 't-allround', kind: 'title', name: 'Polymath', xp: 0, need: 'b-subjects', desc: 'Good at everything.' },
+  { id: 'pip-teal', kind: 'pip', name: 'Classic Pip', xp: 0, desc: 'The original teal.', colors: ['#12a594', '#12a594'] },
+  { id: 'pip-blue', kind: 'pip', name: 'Blue Pip', xp: 500, desc: 'Cool blue.', colors: ['#3e63dd', '#3e63dd'] },
+  { id: 'pip-red', kind: 'pip', name: 'Red Pip', xp: 1500, desc: 'Fast-looking.', colors: ['#e5484d', '#e5484d'] },
+  { id: 'pip-purple', kind: 'pip', name: 'Purple Pip', xp: 3000, desc: 'Royal.', colors: ['#8e4ec6', '#8e4ec6'] },
+  { id: 'pip-pink', kind: 'pip', name: 'Pink Pip', xp: 6000, desc: 'Bright pink.', colors: ['#e93d82', '#e93d82'] },
+  { id: 'pip-orange', kind: 'pip', name: 'Orange Pip', xp: 12000, desc: 'Safety orange.', colors: ['#f76b15', '#f76b15'] },
+  { id: 'pip-gold', kind: 'pip', name: 'Gold Pip', xp: 0, need: 'b-lab-all', desc: 'For finishing every Code Lab level.', colors: ['#f5c518', '#f5c518'] },
+  { id: 'pip-ghost', kind: 'pip', name: 'Ghost Pip', xp: 0, need: 'b-hard15', desc: 'Pale and spooky.', colors: ['#e8ecef', '#e8ecef'] },
+  { id: 'pip-shadow', kind: 'pip', name: 'Shadow Pip', xp: 0, need: 'b-streak50', desc: 'Dark as night.', colors: ['#2b2f33', '#2b2f33'] },
 ];
 
 /** Level from total XP: each level needs 25 more XP than the last (100, 125, 150, …). */
@@ -66,7 +98,8 @@ export function level(xp: number): { lvl: number; into: number; need: number } {
   return { lvl, into: left, need };
 }
 
-export const unlocked = (r: Reward, xp = S.xp) => xp >= r.xp;
+export const unlocked = (r: Reward, xp = S.xp): boolean => (r.need ? hasBadge(r.need) : xp >= r.xp);
+const lockText = (r: Reward) => (r.need ? `Unlocks with the achievement “${findBadge(r.need)?.name}”` : `Unlocks at ${r.xp} XP (${r.xp - S.xp} to go)`);
 
 /** The success screen to play (falls back to tiles if the saved one isn't unlocked). */
 export function currentScreen(): Screen {
@@ -77,7 +110,8 @@ export function currentScreen(): Screen {
 /** The title shown with your level: the one you picked, or your best unlocked. */
 export function currentTitle(): string {
   const titles = REWARDS.filter((r) => r.kind === 'title' && unlocked(r));
-  return (titles.find((r) => r.id === S.title) ?? titles[titles.length - 1]).name;
+  // the one you picked, or else your highest XP title (achievement titles are only ever picked)
+  return (titles.find((r) => r.id === S.title) ?? titles.filter((r) => !r.need).pop()!).name;
 }
 
 /** Applies the equipped accent colour to the page. */
@@ -85,21 +119,30 @@ export function applyAccent(): void {
   const r = REWARDS.find((x) => x.id === S.accent && x.kind === 'accent' && unlocked(x));
   const root = document.documentElement.style;
   if (!r || r.id === 'lime') {
+    applyPip();
     for (const p of ['--lime', '--lime-soft', '--on-lime']) root.removeProperty(p);
     return;
   }
   const dark =
     document.documentElement.dataset.theme === 'dark' ||
     (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  applyPip();
   const c = r.colors![dark ? 1 : 0];
   root.setProperty('--lime', c);
   root.setProperty('--lime-soft', `color-mix(in srgb, ${c} ${dark ? 18 : 35}%, var(--surface))`);
   root.setProperty('--on-lime', '#131a1a');
 }
 
+/** Pip's colour in the Code Lab. */
+function applyPip(): void {
+  const r = REWARDS.find((x) => x.id === S.pip && x.kind === 'pip' && unlocked(x));
+  if (r && r.id !== 'pip-teal') document.documentElement.style.setProperty('--pip', r.colors![0]);
+  else document.documentElement.style.removeProperty('--pip');
+}
+
 /** Records rewards newly unlocked by going from `before` to `after` XP; they're announced after the lesson. */
 export function checkUnlocks(before: number, after: number): Reward[] {
-  const fresh = REWARDS.filter((r) => r.xp > before && r.xp <= after);
+  const fresh = REWARDS.filter((r) => !r.need && r.xp > before && r.xp <= after);
   if (fresh.length) {
     S.newRewards = [...new Set([...(S.newRewards ?? []), ...fresh.map((r) => r.id)])];
     save();
@@ -107,11 +150,22 @@ export function checkUnlocks(before: number, after: number): Reward[] {
   return fresh;
 }
 
-/** Unlocks not yet seen in the Rewards dialog. */
-export const newRewards = (): Reward[] => (S.newRewards ?? []).map((id) => REWARDS.find((r) => r.id === id)!).filter(Boolean);
+/** Records achievements earned since last time, and the rewards they unlock. */
+export function checkBadges(): void {
+  const fresh = earnBadges();
+  if (!fresh.length) return;
+  const gifts = REWARDS.filter((r) => r.need && fresh.includes(r.need)).map((r) => r.id);
+  S.newRewards = [...new Set([...(S.newRewards ?? []), ...fresh, ...gifts])];
+  save();
+}
+
+/** Unlocks (and achievements) not yet seen in the Rewards dialog. */
+export const newRewards = (): { name: string }[] =>
+  (S.newRewards ?? []).map((id) => REWARDS.find((r) => r.id === id) ?? findBadge(id)).filter((x): x is NonNullable<typeof x> => !!x);
 
 /** Lessons page: a corner note about unseen unlocks. */
 export function toastNew(): void {
+  checkBadges();
   const rs = newRewards();
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   if (!rs.length) return;
@@ -158,6 +212,7 @@ export function initRewards(changed: () => void): void {
     if (!el.closest('[data-use]')) return;
     if (r.kind === 'screen') S.screen = r.id;
     else if (r.kind === 'title') S.title = r.id;
+    else if (r.kind === 'pip') S.pip = r.id;
     else S.accent = r.id;
     save();
     applyAccent();
@@ -191,14 +246,37 @@ export function openRewards(): void {
 
 function renderRewards() {
   const { lvl, into, need } = level(S.xp);
-  const next = REWARDS.filter((r) => !unlocked(r)).sort((a, b) => a.xp - b.xp)[0];
+  checkBadges();
+  const next = REWARDS.filter((r) => !r.need && !unlocked(r)).sort((a, b) => a.xp - b.xp)[0];
+  const earned = BADGES.filter((b) => hasBadge(b.id)).length;
+  const badge = (b: (typeof BADGES)[number]) => {
+    const got = hasBadge(b.id);
+    const [have, need] = b.progress();
+    const gifts = REWARDS.filter((r) => r.need === b.id).map((r) => r.name);
+    return `<div class="rcard badge${got ? '' : ' locked'}" data-bid="${b.id}">
+      <i class="rbadge">${got ? '★' : '☆'}</i><div class="rtx"><b>${b.name}</b><span>${b.desc}${gifts.length ? ` Unlocks: ${gifts.join(', ')}.` : ''}</span>
+      ${got ? '' : `<div class="rbar sm"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div><span class="tnum">${Math.min(have, need)}/${need}</span>`}</div></div>`;
+  };
   const card = (r: Reward) => {
     const open = unlocked(r);
-    const on = r.kind === 'screen' ? currentScreen() === r.id : r.kind === 'title' ? currentTitle() === r.name : (S.accent ?? 'lime') === r.id;
+    const on =
+      r.kind === 'screen'
+        ? currentScreen() === r.id
+        : r.kind === 'title'
+          ? currentTitle() === r.name
+          : r.kind === 'pip'
+            ? (REWARDS.find((x) => x.id === S.pip && unlocked(x))?.id ?? 'pip-teal') === r.id
+            : (S.accent ?? 'lime') === r.id;
     const sw =
-      r.kind === 'accent' ? `<i class="rsw" style="background:${r.colors![0]}"></i>` : r.kind === 'title' ? `<i class="rtt">Aa</i>` : `<i class="rsc rsc-${r.id}"></i>`;
+      r.kind === 'accent'
+        ? `<i class="rsw" style="background:${r.colors![0]}"></i>`
+        : r.kind === 'title'
+          ? `<i class="rtt">Aa</i>`
+          : r.kind === 'pip'
+            ? `<svg class="rpip" viewBox="-6 -6 12 12"><circle r="3.7" fill="${r.colors![0]}" stroke="#111" stroke-width=".35"/><path d="M3.2 -1.3 L5 0 L3.2 1.3z" fill="${r.colors![0]}" stroke="#111" stroke-width=".35"/><circle cx="1.3" cy="-1" r="1.25" fill="#fff"/><circle cx="1.75" cy="-1" r=".55" fill="#111"/></svg>`
+            : `<i class="rsc rsc-${r.id}"></i>`;
     return `<div class="rcard${open ? '' : ' locked'}${on ? ' on' : ''}" data-rid="${r.id}">
-      ${sw}<div class="rtx"><b>${r.name}</b><span>${open ? r.desc : `Unlocks at ${r.xp} XP (${r.xp - S.xp} to go)`}</span></div>
+      ${sw}<div class="rtx"><b>${r.name}</b><span>${open ? r.desc : lockText(r)}</span></div>
       <div class="rbt">${
         open
           ? `${r.kind === 'screen' ? `<button class="btn ghost sm" data-preview>Preview</button>` : ''}<button class="btn ${on ? 'primary' : 'ghost'} sm" data-use ${on ? 'disabled' : ''}>${on ? 'Using' : 'Use'}</button>`
@@ -212,7 +290,9 @@ function renderRewards() {
     <p class="rnote">You have <b class="tnum">${S.xp} XP</b>. XP is never spent: rewards unlock as your total grows.${
       next ? ` Next unlock: <b>${next.name}</b> at ${next.xp} XP.` : ' Everything is unlocked.'
     }</p>
+    <span class="eyebrow">Achievements (${earned}/${BADGES.length})</span><div class="rgrid">${[...BADGES].sort((a, b) => +hasBadge(b.id) - +hasBadge(a.id)).map(badge).join('')}</div>
     <span class="eyebrow">Success screen</span><div class="rgrid">${REWARDS.filter((r) => r.kind === 'screen').map(card).join('')}</div>
     <span class="eyebrow">Accent colour</span><div class="rgrid">${REWARDS.filter((r) => r.kind === 'accent').map(card).join('')}</div>
-    <span class="eyebrow">Title (shown with your level)</span><div class="rgrid">${REWARDS.filter((r) => r.kind === 'title').map(card).join('')}</div>`;
+    <span class="eyebrow">Title (shown with your level)</span><div class="rgrid">${REWARDS.filter((r) => r.kind === 'title').map(card).join('')}</div>
+    <span class="eyebrow">Pip’s colour (Code Lab)</span><div class="rgrid">${REWARDS.filter((r) => r.kind === 'pip').map(card).join('')}</div>`;
 }

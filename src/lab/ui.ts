@@ -38,7 +38,7 @@ export function initLab(go: (hash: string) => void): Lab {
       <button class="icon" id="labNext" title="Next level" aria-label="Next level"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3l5 5-5 5"/></svg></button>
     </div>
     <div class="mini" title="XP"><span class="eyebrow">XP</span><b class="tnum" id="labXp">0</b><span class="lvl tnum" id="labLvl"></span></div>
-    <button class="fbtn bbtn" data-break title="Brain breaks: 10 minutes of work earns a 2-minute break"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 6h9v4a3.5 3.5 0 01-3.5 3.5H6A3.5 3.5 0 012.5 10z"/><path d="M11.5 7h1a1.5 1.5 0 010 3h-1M5 2.5v1.5M8 2.5v1.5"/></svg><span class="bblbl">Break</span> <span class="bbslot"></span></button>
+    <button class="fbtn bbtn" data-break title="Brain breaks: 25 minutes of work earns a 5-minute break"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 6h9v4a3.5 3.5 0 01-3.5 3.5H6A3.5 3.5 0 012.5 10z"/><path d="M11.5 7h1a1.5 1.5 0 010 3h-1M5 2.5v1.5M8 2.5v1.5"/></svg><span class="bblbl">Break</span> <span class="bbslot"></span></button>
     <button class="fbtn" data-feedback title="Give feedback"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2.5h12v8.5H6.5L3 14v-3H2z"/></svg><span>Feedback</span></button>
   </header>
   <div class="lab">

@@ -52,7 +52,7 @@ export function renderMenu(): void {
   const old = groups.filter(isOld);
   const labDone = S.lab?.done.length ?? 0;
   const labCard = `<section class="group"><div class="gh"><span class="eyebrow">Learn to code</span></div><button class="labcard" data-lab>
-    <svg class="labpip" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="3.7" fill="var(--teal)"/><path d="M3.2 -1.3 L5 0 L3.2 1.3z" fill="var(--teal)"/><circle cx="1.3" cy="-1" r="1.25" fill="#fff"/><circle cx="1.75" cy="-1" r="0.55" fill="#111"/></svg>
+    <svg class="labpip" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="3.7" fill="var(--pip,var(--teal))"/><path d="M3.2 -1.3 L5 0 L3.2 1.3z" fill="var(--pip,var(--teal))"/><circle cx="1.3" cy="-1" r="1.25" fill="#fff"/><circle cx="1.75" cy="-1" r="0.55" fill="#111"/></svg>
     <span class="lct"><b>Code Lab</b><span>Write real Python and watch Pip the robot run it, line by line. Fix your bugs until it works.</span></span>
     <span class="lcs tnum">${labDone ? `${labDone}/${LAB_COUNT} levels` : 'Start →'}</span></button></section>`;
   $('#groups').innerHTML =

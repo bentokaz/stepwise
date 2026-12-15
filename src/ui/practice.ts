@@ -391,7 +391,7 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
 
   function renderChoices() {
     choicesEl.innerHTML = (P!.choices ?? [])
-      .map((c, i) => `<button type="button" class="choice" data-i="${i}"><b>${'ABCD'[i]}</b><span>${c}</span></button>`)
+      .map((c, i) => `<button type="button" class="choice" data-i="${i}" aria-keyshortcuts="${i + 1}"><b>${i + 1}</b><span>${c}</span></button>`)
       .join('');
   }
 
@@ -413,10 +413,14 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   function newQ(first = false) {
     const load = () => {
       let np: Problem;
-      do np = topic().gen(diffOf());
-      while (P && np.q === P.q);
+      const back = first ? pending.get(pendingKey()) : undefined;
+      pending.delete(pendingKey());
+      if (back) np = back.P;
+      else
+        do np = topic().gen(diffOf());
+        while (P && np.q === P.q);
       P = np;
-      attempt = 1;
+      attempt = back?.attempt ?? 1;
       phase = 'ask';
       qnum++;
       lastWrong = '';
@@ -810,7 +814,31 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
       newQ();
     }
   });
-  $('#skipBtn').onclick = () => newQ();
+  // number keys pick a multiple-choice answer (1 is the first choice)
+  document.addEventListener('keydown', (e) => {
+    if (!api.active || phase !== 'ask' || mode() !== 'choice' || e.ctrlKey || e.metaKey || e.altKey || !overlay.hidden) return;
+    if ((e.target as Element).matches('textarea,input,select,[contenteditable]')) return;
+    const n = Number(e.key);
+    if (!Number.isInteger(n) || n < 1) return;
+    const b = choicesEl.querySelector<HTMLButtonElement>(`.choice[data-i="${n - 1}"]`);
+    if (!b) return;
+    e.preventDefault();
+    b.click();
+  });
+
+  /* Skipping costs half a point (and the streak), so it's for questions you're truly stuck on. */
+  $('#skipBtn').onclick = () => {
+    if (phase === 'ask' && P) {
+      const s = progress();
+      const lost = Math.min(0.5, s.pts);
+      s.pts -= lost;
+      S.streak = 0;
+      save();
+      renderStats(false);
+      if (lost) floatXP(0, $('#skipBtn'), '−½ point');
+    }
+    newQ();
+  };
   $('#exBtn').onclick = () => {
     showTab('ex');
     renderExample();
@@ -942,46 +970,15 @@ export function initPractice(go: (hash: string) => void, pad: Notepad, graph: Gr
   function midLesson() {
     return api.active && answered > 0 && !progress().done;
   }
-  const leaveBox = $('#leave');
-  let onLeave: (() => void) | null = null;
+  /** The unanswered question in each lesson you left, so coming back isn't a free skip. */
+  const pending = new Map<string, { P: Problem; attempt: number }>();
+  const pendingKey = () => `${S.topic}@${diffOf()}`;
   function canLeave(leave: () => void): boolean {
-    if (!midLesson()) return true;
-    const s = progress();
-    $('#leaveText').innerHTML = `You're on <b>${fmtPts(s.pts)}/${GOAL}</b> in <b>${topicName(topic())} (${DIFF_NAME[diffOf()]})</b>. ${
-      GOAL - s.pts <= 2 ? 'You’re nearly there. ' : ''
-    }${s.pts > 0 ? 'If you leave now, this lesson’s score goes back to 0.' : 'Finish it now while it’s fresh.'}`;
-    onLeave = leave;
-    leaveBox.hidden = false;
-    $('#leaveStay').focus();
-    return false;
+    void leave;
+    // leaving no longer resets the lesson: only the question is put aside, and it's waiting when you return
+    if (api.active && P && phase === 'ask') pending.set(pendingKey(), { P, attempt });
+    return true;
   }
-  const stay = () => {
-    leaveBox.hidden = true;
-    onLeave = null;
-    sfx.tap();
-  };
-  $('#leaveStay').onclick = stay;
-  leaveBox.addEventListener('click', (e) => {
-    if (e.target === leaveBox) stay();
-  });
-  addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !leaveBox.hidden) stay();
-  });
-  $('#leaveAnyway').onclick = () => {
-    const s = progress();
-    s.pts = 0;
-    s.u = Date.now();
-    answered = 0;
-    save();
-    leaveBox.hidden = true;
-    const f = onLeave;
-    onLeave = null;
-    f?.();
-  };
-  // closing or reloading the tab mid-lesson asks first (the browser shows its own message)
-  addEventListener('beforeunload', (e) => {
-    if (midLesson()) e.preventDefault();
-  });
 
   function open(id: string) {
     answered = 0;

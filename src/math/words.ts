@@ -7,6 +7,9 @@ import { F, NZ, R, gcd, lcm, pick, type Diff } from './core';
 import { EQ, FR, MINUS as M, N, V, dec, o } from './html';
 import { join } from './simultaneous';
 import type { Problem, Step, Topic } from './topics';
+import { dealt } from '../music/film';
+
+const NAMES = ['Mia', 'Leo', 'Ava', 'Kai', 'Noah', 'Emma', 'Yuki', 'Sam', 'Zara', 'Omar', 'Lily', 'Ben', 'Hana', 'Ravi'];
 
 const GROUP = 'Word problems test prep';
 const x = V('x');
@@ -168,8 +171,12 @@ const FORMS: { level: Diff; make: () => Form }[] = [
 ];
 
 function formProblem(d: Diff): Problem {
-  const pool = FORMS.filter((f) => (d === 'hard' ? f.level !== 'easy' : f.level === d || (d === 'medium' && f.level === 'easy' && Math.random() < 0.3)));
-  const f = pick(pool).make();
+  const pool = FORMS.filter((f) => (d === 'hard' ? f.level !== 'easy' : f.level === d || (d === 'medium' && f.level === 'easy')));
+  // dealt like a shuffled deck so the same sentence pattern doesn't come straight back
+  return dealt(`wp-form@${d}`, pool, (form) => formToProblem(form.make(), d));
+}
+
+function formToProblem(f: Form, d: Diff): Problem {
   const work: Step[] = [Full('', ''), Full(`${f.why} Read it in order and turn each phrase into maths.`, f.model)];
   if (d === 'easy') {
     const choices = [f.model, ...f.wrong].sort(() => Math.random() - 0.5);
@@ -200,6 +207,24 @@ interface Story {
 const solveSteps = (pre: Step[], ans: string, check: string): Step[] => [
   Full('', ''),
   ...pre.map((st, i) => (i === 0 && !st.why ? { ...st, why: 'Let ' + x + ' be the number and write the equation.' } : st)), Full('Check it in the story.', check), Full('Answer the question that was asked.', ans)];
+
+function savings(A: string, B: string, a: number, b: number, p: number, q: number, w: number): Story {
+  return {
+    text: `${A} has $${a} and saves $${p} a week. ${B} has $${b} and saves $${q} a week. After how many weeks will they have the same amount?`,
+    ask: 'Weeks',
+    ans: w,
+    work: solveSteps(
+      [
+        Full(`Let ${x} be the weeks. Each total is the starting money plus the weekly savings times ${x}.`, `${a}${o('+')}${p}${x}${EQ}${b}${o('+')}${q}${x}`),
+        St(`Subtract ${q}${x} from both sides.`, `${a}${o('+')}${p - q === 1 ? '' : p - q}${x}`, N(b), `${M} ${q}${x}`),
+        St(`Subtract ${a}.`, `${p - q === 1 ? '' : p - q}${x}`, N(b - a), `${M} ${a}`),
+        ...(p - q === 1 ? [] : [St(`Divide by ${p - q}.`, x, N(w), `÷ ${p - q}`)]),
+      ],
+      N(w),
+      `After ${w} weeks: ${A} has $${a + p * w} and ${B} has $${b + q * w} ✓`,
+    ),
+  };
+}
 
 const STORIES: Record<Diff, (() => Story)[]> = {
   easy: [
@@ -388,6 +413,74 @@ const STORIES: Record<Diff, (() => Story)[]> = {
         ),
       };
     },
+    () => {
+      const p = pick([10, 20, 25, 40, 50]), orig = pick([20, 40, 60, 80, 100, 120, 160, 200]), C = (orig * (100 - p)) / 100;
+      const item = pick(['jacket', 'pair of shoes', 'game', 'skateboard', 'backpack']);
+      return {
+        text: `In a sale, a ${item} has ${p}% off. The sale price is $${C}. What was the original price?`,
+        ask: 'Original price ($)',
+        ans: orig,
+        work: solveSteps(
+          [
+            Full(`Let the original price be ${x}. ${p}% off leaves ${100 - p}% of the price, which is ${(100 - p) / 100}${x}.`, `${(100 - p) / 100}${x}${EQ}${C}`),
+            St(`Divide both sides by ${(100 - p) / 100}.`, x, N(orig), `÷ ${(100 - p) / 100}`),
+          ],
+          N(orig),
+          `${p}% of $${orig} is $${orig - C}, and $${orig} − $${orig - C} = $${C} ✓`,
+        ),
+      };
+    },
+    () => {
+      const [A, B] = [pick(NAMES), pick(NAMES)].sort();
+      if (A === B) return STORIES.medium[0]();
+      const a = R(10, 60), b = a + R(15, 60), pq = R(5, 12), qq = R(2, pq - 1), w = (b - a) / (pq - qq);
+      if (!Number.isInteger(w)) {
+        const w2 = R(3, 12), b2 = a + (pq - qq) * w2;
+        return savings(A, B, a, b2, pq, qq, w2);
+      }
+      return savings(A, B, a, b, pq, qq, w);
+    },
+    () => {
+      const t = R(2, 9), a = R(40, 90), b = R(40, 90), D = (a + b) * t;
+      const [P, Q] = pick([['Town A', 'Town B'], ['the school', 'the park'], ['Osaka', 'Kyoto']]);
+      return {
+        text: `Two cyclists start at the same time from ${P} and ${Q}, ${D} km apart, and ride towards each other. One rides at ${a} km/h and the other at ${b} km/h. After how many hours do they meet?`,
+        ask: 'Hours',
+        ans: t,
+        work: solveSteps(
+          [
+            Full(`Let ${x} be the hours. Distance = speed × time, and together they cover all ${D} km.`, `${a}${x}${o('+')}${b}${x}${EQ}${D}`),
+            St('Collect like terms.', `${a + b}${x}`, N(D)),
+            St(`Divide by ${a + b}.`, x, N(t), `÷ ${a + b}`),
+          ],
+          N(t),
+          `${a} × ${t} + ${b} × ${t} = ${a * t} + ${b * t} = ${D} km ✓`,
+        ),
+      };
+    },
+    () => {
+      for (;;) {
+        const s = R(4, 15), dd = R(1, 9), b = R(1, 9), P = s + (2 * s - dd) + (s + b);
+        if (b === dd || 2 * s - dd < 2 || 2 * s <= dd + b) continue;
+        const shortest = Math.min(s, 2 * s - dd, s + b);
+        return {
+          text: `A triangle’s sides are x, 2x − ${dd} and x + ${b} cm long. Its perimeter is ${P} cm. Find the length of the shortest side.`,
+          ask: 'Shortest side (cm)',
+          ans: shortest,
+          work: solveSteps(
+            [
+              Full('Add the three sides and set the total equal to the perimeter.', `${x}${o('+')}(2${x}${o(M)}${dd})${o('+')}(${x}${o('+')}${b})${EQ}${P}`),
+              St('Collect like terms.', `4${x}${o(b > dd ? '+' : M)}${Math.abs(b - dd)}`, N(P)),
+              St(`${b > dd ? 'Subtract' : 'Add'} ${Math.abs(b - dd)}.`, `4${x}`, N(4 * s), `${b > dd ? M : '+'} ${Math.abs(b - dd)}`),
+              St('Divide by 4.', x, N(s), '÷ 4'),
+              Full('Work out all three sides and pick the shortest.', `${s}, ${2 * s - dd}, ${s + b}`),
+            ],
+            N(shortest),
+            `${s} + ${2 * s - dd} + ${s + b} = ${P} ✓`,
+          ),
+        };
+      }
+    },
   ],
   hard: [
     () => {
@@ -545,12 +638,124 @@ const STORIES: Record<Diff, (() => Story)[]> = {
         };
       }
     },
+    () => {
+      for (;;) {
+        const h1 = R(20, 40), r1 = R(3, 6), r2 = r1 - R(1, 2), t = R(2, 6), h2 = h1 - (r1 - r2) * t;
+        if (r2 < 1 || h2 <= 5 || h1 - r1 * t <= 0) continue;
+        return {
+          text: `A red candle is ${h1} cm tall and burns ${r1} cm every hour. A blue candle is ${h2} cm tall and burns ${r2} cm every hour. Both are lit at the same time. After how many hours are they the same height?`,
+          ask: 'Hours',
+          ans: t,
+          work: solveSteps(
+            [
+              Full(`Let ${x} be the hours. Each candle’s height is its start height minus what has burned.`, `${h1}${o(M)}${r1}${x}${EQ}${h2}${o(M)}${r2}${x}`),
+              St(`Add ${r1}${x} to both sides.`, N(h1), `${h2}${o('+')}${r1 - r2 === 1 ? '' : r1 - r2}${x}`, `+ ${r1}${x}`),
+              St(`Subtract ${h2}.`, N(h1 - h2), `${r1 - r2 === 1 ? '' : r1 - r2}${x}`, `${M} ${h2}`),
+              ...(r1 - r2 === 1 ? [] : [St(`Divide by ${r1 - r2}.`, N(t), x, `÷ ${r1 - r2}`)]),
+            ],
+            N(t),
+            `After ${t} hours: ${h1} − ${r1 * t} = ${h1 - r1 * t} and ${h2} − ${r2 * t} = ${h2 - r2 * t} ✓`,
+          ),
+        };
+      }
+    },
+    () => {
+      for (;;) {
+        const [pp, qq] = pick([[40, 25], [30, 20], [50, 40], [60, 40], [36, 24], [45, 30]]), L = R(2, 12) * 5, add = (L * (pp - qq)) / qq, juice = (pp * L) / 100;
+        if (!Number.isInteger(add) || !Number.isInteger(juice) || add > 60) continue;
+        return {
+          text: `A jug holds ${L} litres of drink that is ${pp}% juice. How many litres of water must be added to make it ${qq}% juice?`,
+          ask: 'Litres of water',
+          ans: add,
+          work: solveSteps(
+            [
+              Full(`Let ${x} be the litres of water. The juice stays the same: ${pp}% of ${L} = ${juice} litres. After adding water, that is ${qq}% of ${L} + ${x}.`, `${FR(qq, 100)}(${L}${o('+')}${x})${EQ}${juice}`),
+              St('Multiply both sides by 100.', `${qq}(${L}${o('+')}${x})`, N(juice * 100), '× 100'),
+              St('Expand the bracket.', `${qq * L}${o('+')}${qq}${x}`, N(juice * 100)),
+              St(`Subtract ${qq * L}.`, `${qq}${x}`, N(juice * 100 - qq * L), `${M} ${qq * L}`),
+              St(`Divide by ${qq}.`, x, N(add), `÷ ${qq}`),
+            ],
+            N(add),
+            `${juice} L of juice in ${L + add} L: ${juice} ÷ ${L + add} = ${qq}% ✓`,
+          ),
+        };
+      }
+    },
+    () => {
+      const name = pick(NAMES), m = R(2, 9), n = R(2, 12), age = n + 2 * m;
+      return {
+        text: `In ${n} years, ${name} will be twice as old as ${name} was ${m} years ago. How old is ${name} now?`,
+        ask: 'Age now',
+        ans: age,
+        work: solveSteps(
+          [
+            Full(`Let ${x} be the age now. In ${n} years: ${x} + ${n}. ${m} years ago: ${x} − ${m}.`, `${x}${o('+')}${n}${EQ}2(${x}${o(M)}${m})`),
+            St('Expand the bracket.', `${x}${o('+')}${n}`, `2${x}${o(M)}${2 * m}`),
+            St(`Subtract ${x} from both sides.`, N(n), `${x}${o(M)}${2 * m}`, `${M} ${x}`),
+            St(`Add ${2 * m}.`, N(age), x, `+ ${2 * m}`),
+          ],
+          N(age),
+          `In ${n} years: ${age + n}. ${m} years ago: ${age - m}, and 2 × ${age - m} = ${2 * (age - m)} ✓`,
+        ),
+      };
+    },
+    () => {
+      for (;;) {
+        const A = pick([12, 14, 15, 16, 18, 20]), K = pick([6, 7, 8, 9, 10].filter((k) => k < A)), a = R(20, 90), k = R(20, 120), n = a + k, T = A * a + K * k;
+        const where = pick(['a concert', 'the zoo', 'a football match', 'the cinema']);
+        return {
+          text: `Tickets for ${where} cost $${A} for adults and $${K} for children. ${n} tickets were sold for $${T} in total. How many adult tickets were sold?`,
+          ask: 'Adult tickets',
+          ans: a,
+          work: solveSteps(
+            [
+              Full(`Let ${x} be the adult tickets. The other ${n} − ${x} are child tickets.`, `${A}${x}${o('+')}${K}(${n}${o(M)}${x})${EQ}${T}`),
+              St('Expand the bracket.', `${A}${x}${o('+')}${K * n}${o(M)}${K}${x}`, N(T)),
+              St('Collect like terms.', `${A - K}${x}${o('+')}${K * n}`, N(T)),
+              St(`Subtract ${K * n}.`, `${A - K}${x}`, N(T - K * n), `${M} ${K * n}`),
+              St(`Divide by ${A - K}.`, x, N(a), `÷ ${A - K}`),
+            ],
+            N(a),
+            `${a} × $${A} + ${k} × $${K} = $${A * a} + $${K * k} = $${T} ✓`,
+          ),
+        };
+      }
+    },
+    () => {
+      for (;;) {
+        const v1 = R(40, 70), v2 = v1 + R(10, 30), gap = R(1, 3), t = R(1, 6);
+        if ((v1 * gap) % (v2 - v1) !== 0) continue;
+        const T = (v1 * gap) / (v2 - v1);
+        if (T < 1 || T > 10) continue;
+        const name = pick(NAMES);
+        void t;
+        return {
+          text: `${name} leaves home driving at ${v1} km/h. ${gap} hour${gap > 1 ? 's' : ''} later, a friend leaves from the same place on the same road at ${v2} km/h. How many hours after the friend leaves does the friend catch up?`,
+          ask: 'Hours',
+          ans: T,
+          work: solveSteps(
+            [
+              Full(`Let ${x} be the friend’s hours. ${name} has driven ${x} + ${gap} hours. They have gone the same distance when they meet.`, `${v2}${x}${EQ}${v1}(${x}${o('+')}${gap})`),
+              St('Expand the bracket.', `${v2}${x}`, `${v1}${x}${o('+')}${v1 * gap}`),
+              St(`Subtract ${v1}${x}.`, `${v2 - v1}${x}`, N(v1 * gap), `${M} ${v1}${x}`),
+              St(`Divide by ${v2 - v1}.`, x, N(T), `÷ ${v2 - v1}`),
+            ],
+            N(T),
+            `Friend: ${v2} × ${T} = ${v2 * T} km. ${name}: ${v1} × ${T + gap} = ${v1 * (T + gap)} km ✓`,
+          ),
+        };
+      }
+    },
   ],
 };
 
 function storyProblem(d: Diff): Problem {
-  const pool = d === 'medium' ? [...STORIES.medium, ...STORIES.easy.slice(0, 2)] : STORIES[d];
-  const s = pick(pool)();
+  const pool = d === 'medium' ? [...STORIES.medium, ...STORIES.easy.slice(0, 2)] : d === 'hard' ? [...STORIES.hard, ...STORIES.medium.slice(-4)] : STORIES[d];
+  // dealt like a shuffled deck, so the same kind of story doesn't come round again until the others have
+  return dealt(`wp-solve@${d}`, pool, (make) => storyToProblem(make()));
+}
+
+function storyToProblem(s: Story): Problem {
   return {
     inst: 'Let x be the unknown, write an equation, solve it. Then type the answer.',
     q: mq(s.text),

@@ -763,8 +763,8 @@ kbd{font-family:var(--mono);font-size:.95em;border:1px solid var(--line-2);borde
 .stage .got .star{opacity:0;transform:scale(2)}
 .stage .flag line{stroke:var(--ink);stroke-width:.6}
 .stage .flag path{fill:var(--bad)}
-.pip .pb{fill:var(--teal);stroke:var(--ink);stroke-width:.35}
-.pip .pn{fill:var(--teal);stroke:var(--ink);stroke-width:.35}
+.pip .pb{fill:var(--pip,var(--teal));stroke:var(--ink);stroke-width:.35}
+.pip .pn{fill:var(--pip,var(--teal));stroke:var(--ink);stroke-width:.35}
 .pip .pe{fill:#fff}.pip .pp{fill:#111}
 .pip.bump .pipr>*{animation:pipbump .35s}
 @keyframes pipbump{0%,100%{transform:translate(0)}25%{transform:translate(1.2px)}50%{transform:translate(-1px)}75%{transform:translate(.6px)}}
@@ -842,3 +842,16 @@ kbd{font-family:var(--mono);font-size:.95em;border:1px solid var(--line-2);borde
 .txtwrap.code .txt.codein{position:relative;color:transparent;caret-color:var(--ink);background:transparent}
 .txtwrap.code .txt.codein::selection{background:color-mix(in srgb,var(--teal) 35%,transparent);color:transparent}
 .txtwrap.code .txt.codein::placeholder{color:var(--muted)}
+/* New success screen swatches, achievements and Pip colours in Rewards */
+.rsc-iris{background:radial-gradient(circle,var(--lime) 0 48%,var(--teal) 49% 58%,var(--sunk) 59%)}
+.rsc-spiral{background:conic-gradient(from 30deg,var(--lime) 0 22%,var(--teal) 0 30%,var(--lime) 0 72%,var(--teal) 0 80%,var(--lime) 0)}
+.rsc-zipper{background:linear-gradient(var(--lime),var(--lime)) 0 0/5px 70% repeat-x,linear-gradient(var(--teal),var(--teal)) 5px 100%/5px 70% repeat-x,var(--sunk);background-size:10px 70%,10px 70%}
+.rsc-ripple{background:repeating-radial-gradient(circle at 20% 60%,var(--lime) 0 4px,var(--teal) 4px 8px)}
+.rsc-mosaic{background:conic-gradient(var(--lime) 25%,var(--teal) 0 50%,color-mix(in srgb,var(--lime) 60%,var(--ink)) 0 75%,color-mix(in srgb,var(--lime) 55%,var(--surface)) 0) 0 0/12px 12px}
+.rsc-fireworks{background:radial-gradient(circle at 25% 35%,var(--lime) 0 22%,transparent 23%),radial-gradient(circle at 72% 65%,var(--teal) 0 24%,transparent 25%),radial-gradient(circle at 80% 20%,var(--lime) 0 14%,transparent 15%),var(--sunk)}
+.rpip{width:40px;height:28px;flex:none}
+.rbadge{width:40px;height:28px;flex:none;display:grid;place-items:center;font-style:normal;font-size:22px;color:var(--lime);text-shadow:0 0 1px var(--ink)}
+.rcard.badge.locked .rbadge{color:var(--muted);text-shadow:none}
+.rcard.badge .rtx{min-width:0}
+.rbar.sm{flex:none;height:5px;margin:5px 0 2px}
+.rcard.badge .tnum{font-size:11px;color:var(--muted)}

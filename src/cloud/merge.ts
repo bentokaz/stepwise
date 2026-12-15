@@ -18,9 +18,11 @@ export interface CloudDoc {
   best: { streak: number; stack: number; tap: number; games: Record<string, number> };
   /** Finished Code Lab levels (kept from every browser). */
   lab: string[];
+  /** Achievements earned (kept from every browser). */
+  badges: string[];
 }
 
-const SETTINGS = ['topic', 'streak', 'sound', 'screen', 'title', 'accent', 'toolsMin', 'diff', 'archived', 'newRewards', 'workSec'] as const;
+const SETTINGS = ['topic', 'streak', 'sound', 'screen', 'title', 'accent', 'toolsMin', 'diff', 'archived', 'newRewards', 'workSec', 'pip'] as const;
 
 /** Brain-break games where a lower score is better (fewest moves, fastest time). */
 export const LOWER_IS_BETTER = new Set(['pairs', 'react']);
@@ -48,6 +50,7 @@ export function toDoc(s: SaveData): CloudDoc {
     t,
     best: { streak: s.best, stack: s.bestStack ?? 0, tap: s.bestTap ?? 0, games: { ...(s.bestGames ?? {}) } },
     lab: [...(s.lab?.done ?? [])],
+    badges: [...(s.badges ?? [])],
   };
 }
 
@@ -78,7 +81,8 @@ export function readDoc(raw: unknown): CloudDoc {
   const games: Record<string, number> = {};
   for (const [id, v] of Object.entries(obj(b.games))) if (typeof v === 'number' && Number.isFinite(v) && v > 0) games[id] = v;
   const lab = Array.isArray(d.lab) ? d.lab.filter((x): x is string => typeof x === 'string') : [];
-  return { v: 1, devs, set: { ...set, u: num(set.u) }, t, best: { streak: num(b.streak), stack: num(b.stack), tap: num(b.tap), games }, lab };
+  const badges = Array.isArray(d.badges) ? d.badges.filter((x): x is string => typeof x === 'string') : [];
+  return { v: 1, devs, set: { ...set, u: num(set.u) }, t, best: { streak: num(b.streak), stack: num(b.stack), tap: num(b.tap), games }, lab, badges };
 }
 
 const newer = (a: Counter, b: Counter) => (b.seq > a.seq || (b.seq === a.seq && b.xp > a.xp) ? b : a);
@@ -114,6 +118,7 @@ export function mergeDocs(a: CloudDoc, b: CloudDoc): CloudDoc {
       games: mergeGames(a.best.games, b.best.games),
     },
     lab: [...new Set([...a.lab, ...b.lab])],
+    badges: [...new Set([...a.badges, ...b.badges])],
   };
 }
 
@@ -129,6 +134,7 @@ export function applyDoc(s: SaveData, doc: CloudDoc, known: (id: string) => bool
   s.bestStack = doc.best.stack;
   s.bestTap = doc.best.tap;
   s.bestGames = { ...doc.best.games };
+  if (doc.badges.length) s.badges = [...new Set([...(s.badges ?? []), ...doc.badges])];
   if (doc.lab.length) {
     const ls = (s.lab ??= { done: [], code: {} });
     ls.done = [...new Set([...ls.done, ...doc.lab])];
