@@ -1,4 +1,5 @@
 /** Progress saved in this browser's localStorage. */
+import type { KanaSave } from './kana/memory';
 import { DIFFS, type Diff } from './math/core';
 import { TOPICS } from './math/topics';
 
@@ -48,6 +49,10 @@ export interface SaveData {
   lab?: { done: string[]; code: Record<string, string>; last?: string };
   /** Achievements earned (ids from badges.ts). */
   badges?: string[];
+  /** Kana Trainer: what's remembered and how well. */
+  kana?: KanaSave;
+  /** Sound played for a right answer (reward id). */
+  win?: string;
   /** Pip's colour reward id. */
   pip?: string;
   /** Code Lab replay speed (0 slow … 5 fast). */

@@ -7,6 +7,7 @@
  * Lessons: mastered anywhere = mastered; best results win; the score comes from whoever played last.
  * Settings come from whichever browser saved last.
  */
+import { mergeKana, readKana, type KanaSave } from '../kana/memory';
 import type { Counter, SaveData, TopicProgress } from '../state';
 
 export interface CloudDoc {
@@ -20,9 +21,11 @@ export interface CloudDoc {
   lab: string[];
   /** Achievements earned (kept from every browser). */
   badges: string[];
+  /** Kana Trainer progress (per kana, whichever browser practised it last). */
+  kana?: KanaSave;
 }
 
-const SETTINGS = ['topic', 'streak', 'sound', 'screen', 'title', 'accent', 'toolsMin', 'diff', 'archived', 'newRewards', 'workSec', 'pip'] as const;
+const SETTINGS = ['topic', 'streak', 'sound', 'screen', 'title', 'accent', 'toolsMin', 'diff', 'archived', 'newRewards', 'workSec', 'pip', 'win'] as const;
 
 /** Brain-break games where a lower score is better (fewest moves, fastest time). */
 export const LOWER_IS_BETTER = new Set(['pairs', 'react']);
@@ -51,6 +54,7 @@ export function toDoc(s: SaveData): CloudDoc {
     best: { streak: s.best, stack: s.bestStack ?? 0, tap: s.bestTap ?? 0, games: { ...(s.bestGames ?? {}) } },
     lab: [...(s.lab?.done ?? [])],
     badges: [...(s.badges ?? [])],
+    ...(s.kana ? { kana: structuredClone(s.kana) } : {}),
   };
 }
 
@@ -82,7 +86,8 @@ export function readDoc(raw: unknown): CloudDoc {
   for (const [id, v] of Object.entries(obj(b.games))) if (typeof v === 'number' && Number.isFinite(v) && v > 0) games[id] = v;
   const lab = Array.isArray(d.lab) ? d.lab.filter((x): x is string => typeof x === 'string') : [];
   const badges = Array.isArray(d.badges) ? d.badges.filter((x): x is string => typeof x === 'string') : [];
-  return { v: 1, devs, set: { ...set, u: num(set.u) }, t, best: { streak: num(b.streak), stack: num(b.stack), tap: num(b.tap), games }, lab, badges };
+  const kana = readKana(d.kana);
+  return { ...(kana ? { kana } : {}), v: 1, devs, set: { ...set, u: num(set.u) }, t, best: { streak: num(b.streak), stack: num(b.stack), tap: num(b.tap), games }, lab, badges };
 }
 
 const newer = (a: Counter, b: Counter) => (b.seq > a.seq || (b.seq === a.seq && b.xp > a.xp) ? b : a);
@@ -105,6 +110,7 @@ export function mergeDocs(a: CloudDoc, b: CloudDoc): CloudDoc {
   const devs = { ...a.devs };
   for (const [id, c] of Object.entries(b.devs)) devs[id] = devs[id] ? newer(devs[id], c) : c;
   const t = { ...a.t };
+  const kana = mergeKana(a.kana, b.kana);
   for (const [id, p] of Object.entries(b.t)) t[id] = t[id] ? mergeTopic(t[id], p) : p;
   return {
     v: 1,
@@ -119,6 +125,7 @@ export function mergeDocs(a: CloudDoc, b: CloudDoc): CloudDoc {
     },
     lab: [...new Set([...a.lab, ...b.lab])],
     badges: [...new Set([...a.badges, ...b.badges])],
+    ...(kana ? { kana } : {}),
   };
 }
 
@@ -135,6 +142,7 @@ export function applyDoc(s: SaveData, doc: CloudDoc, known: (id: string) => bool
   s.bestTap = doc.best.tap;
   s.bestGames = { ...doc.best.games };
   if (doc.badges.length) s.badges = [...new Set([...(s.badges ?? []), ...doc.badges])];
+  if (doc.kana) s.kana = mergeKana(s.kana, structuredClone(doc.kana));
   if (doc.lab.length) {
     const ls = (s.lab ??= { done: [], code: {} });
     ls.done = [...new Set([...ls.done, ...doc.lab])];

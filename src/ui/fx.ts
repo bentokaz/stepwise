@@ -47,7 +47,7 @@ export function floatXP(n: number, anchor: Element, text = `+${n} XP`): void {
 }
 
 /** The success screens you can pick in Rewards. */
-export type Screen = 'tiles' | 'shockwave' | 'stripes' | 'rain' | 'blinds' | 'curtain' | 'checker' | 'bars' | 'pixels' | 'wipe' | 'iris' | 'spiral' | 'zipper' | 'ripple' | 'mosaic' | 'fireworks';
+export type Screen = 'tiles' | 'shockwave' | 'stripes' | 'rain' | 'blinds' | 'curtain' | 'checker' | 'bars' | 'pixels' | 'wipe' | 'iris' | 'spiral' | 'zipper' | 'ripple' | 'mosaic' | 'fireworks' | 'wave' | 'doors' | 'cascade' | 'brush';
 
 const EASE_IN = 'cubic-bezier(.2,.9,.3,1.12)';
 const EASE_OUT = 'cubic-bezier(.55,0,.85,.35)';
@@ -213,6 +213,27 @@ export function bigWin(origin: Element, gain: number, streak: number, first: boo
         });
         piece(`left:${c * size}px;top:${r * size}px;width:${size + 1}px;height:${size + 1}px;background:${which % 2 ? alt : main}`, 'scale(0) rotate(45deg)', 'scale(1) rotate(0)', 'scale(0) rotate(-45deg)', best);
       }
+  } else if (screen === 'wave') {
+    // columns rise from the bottom in a rolling wave, then sink back
+    const n = 24, cw = W / n;
+    for (let i = 0; i < n; i++)
+      piece(`left:${i * cw - 1}px;top:0;width:${cw + 2}px;height:${H + 2}px;background:${i % 8 === 5 ? alt : main}`, 'translateY(102%)', 'translateY(0)', 'translateY(102%)', (Math.sin((i / n) * Math.PI * 4) + 1) * 130);
+  } else if (screen === 'doors') {
+    // four panels slide in from the corners and part again
+    for (const [x, y] of [[0, 0], [1, 0], [1, 1], [0, 1]])
+      piece(`left:${(x * W) / 2 - 1}px;top:${(y * H) / 2 - 1}px;width:${W / 2 + 2}px;height:${H / 2 + 2}px;background:${x === y ? main : `color-mix(in srgb, ${main} 88%, var(--ink))`}`, `translate(${x ? 102 : -102}%,${y ? 102 : -102}%)`, 'translate(0,0)', `translate(${x ? 102 : -102}%,${y ? 102 : -102}%)`, (x + y) * 60);
+  } else if (screen === 'cascade') {
+    // tiles flip over one diagonal at a time
+    const size = Math.ceil(Math.max(W, H) / 12), cols = Math.ceil(W / size), rows = Math.ceil(H / size);
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++)
+        piece(`left:${c * size}px;top:${r * size}px;width:${size + 1}px;height:${size + 1}px;background:${(r + c) % 6 === 0 ? alt : main}`, 'perspective(600px) rotateY(90deg)', 'perspective(600px) rotateY(0)', 'perspective(600px) rotateX(90deg)', ((r + c) / (rows + cols)) * 300);
+  } else if (screen === 'brush') {
+    // wide brush strokes, one after another, each from the other side
+    const n = 6, bh = H / n;
+    for (let i = 0; i < n; i++)
+      piece(`left:-5%;top:${i * bh - bh * 0.12}px;width:110%;height:${bh * 1.24}px;border-radius:${bh}px;background:${i === 4 ? alt : main};transform-origin:${i % 2 ? '100%' : '0'} 50%`, 'scaleX(0)', 'scaleX(1.06)', 'scaleX(0)', i * 55);
+    piece(`left:0;top:0;width:${W}px;height:${H}px;background:${main};z-index:-1`, 'scale(0)', 'scale(1)', 'scale(0)', 120);
   } else {
     // curtain: two halves meet in the middle, then lift away
     piece(`left:0;top:0;width:${W / 2 + 1}px;height:${H}px;background:${main}`, 'translateX(-101%)', 'translateX(0)', 'translateY(-101%)', 0);

@@ -24,11 +24,33 @@ function tone(freqs: number[], dur = 0.11, type: OscillatorType = 'sine', vol = 
   }
 }
 
-export const sfx = {
-  win: () => {
+/** Sounds for a right answer, picked in Rewards. */
+const WINS = {
+  'win-classic': () => {
     tone([523, 784, 1047, 1568], 0.07, 'triangle', 0.07);
     setTimeout(() => tone([2093], 0.05, 'sine', 0.03), 380);
   },
+  'win-chime': () => tone([1319, 1760], 0.16, 'sine', 0.06),
+  'win-retro': () => tone([392, 523, 659, 784, 1047], 0.045, 'square', 0.025),
+  'win-marimba': () => tone([440, 554, 659, 880], 0.08, 'sine', 0.09),
+  'win-bells': () => {
+    tone([784, 988, 1175], 0.2, 'sine', 0.05);
+    tone([1568, 1976, 2349], 0.2, 'sine', 0.018);
+  },
+  'win-synth': () => tone([262, 330, 392, 523], 0.075, 'sawtooth', 0.03),
+  'win-music': () => tone([1047, 1319, 1568, 1319, 2093], 0.09, 'sine', 0.05),
+  'win-koto': () => tone([587, 622, 784, 880, 1175], 0.085, 'triangle', 0.07),
+  'win-fanfare': () => {
+    tone([523, 523, 523, 698, 880, 1047], 0.09, 'triangle', 0.07);
+    tone([349, 349, 349, 440, 523, 698], 0.09, 'triangle', 0.04);
+  },
+};
+export type WinSound = keyof typeof WINS;
+let winId: WinSound = 'win-classic';
+export const setWin = (id: WinSound): void => void (winId = id);
+
+export const sfx = {
+  win: (id: WinSound = winId) => WINS[id](),
   bad: () => tone([196, 147], 0.1, 'square', 0.025),
   done: () => tone([523, 659, 784, 1047, 1319], 0.09, 'triangle', 0.07),
   tap: () => tone([1400], 0.02, 'sine', 0.02),

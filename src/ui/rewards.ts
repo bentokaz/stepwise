@@ -7,12 +7,12 @@
 import { S, save } from '../state';
 import { $ } from './dom';
 import { bigWin, type Screen } from './fx';
-import { sfx } from './sound';
+import { setWin, sfx, type WinSound } from './sound';
 import { BADGES, earnBadges, findBadge, hasBadge } from './badges';
 
 export interface Reward {
   id: string;
-  kind: 'screen' | 'accent' | 'title' | 'pip';
+  kind: 'screen' | 'accent' | 'title' | 'pip' | 'sound';
   name: string;
   /** XP needed (ignored when `need` is set). */
   xp: number;
@@ -40,6 +40,10 @@ export const REWARDS: Reward[] = [
   { id: 'ripple', kind: 'screen', name: 'Ripple', xp: 12000, desc: 'Rings of colour ripple out from your answer.' },
   { id: 'mosaic', kind: 'screen', name: 'Mosaic', xp: 0, need: 'b-hard15', desc: 'Spinning tiles in every shade.' },
   { id: 'fireworks', kind: 'screen', name: 'Fireworks', xp: 0, need: 'b-streak25', desc: 'Bursts of squares go off all over the screen.' },
+  { id: 'wave', kind: 'screen', name: 'Wave', xp: 10500, desc: 'A rolling wave rises from below.' },
+  { id: 'doors', kind: 'screen', name: 'Four doors', xp: 15000, desc: 'Four panels slam shut, then part.' },
+  { id: 'cascade', kind: 'screen', name: 'Cascade', xp: 20000, desc: 'Tiles flip over, one diagonal at a time.' },
+  { id: 'brush', kind: 'screen', name: 'Brush strokes', xp: 0, need: 'b-hira', desc: 'Wide strokes, like painting a kana.' },
   { id: 'lime', kind: 'accent', name: 'Lime', xp: 0, desc: 'The original.', colors: ['#D2F26A', '#C9EE5A'] },
   { id: 'sky', kind: 'accent', name: 'Sky', xp: 150, desc: 'A bright, clear blue.', colors: ['#8FD3FF', '#7CC8F8'] },
   { id: 'mint', kind: 'accent', name: 'Mint', xp: 275, desc: 'Fresh and calm.', colors: ['#8EF0C8', '#7AE6BA'] },
@@ -58,6 +62,11 @@ export const REWARDS: Reward[] = [
   { id: 'jade', kind: 'accent', name: 'Jade', xp: 18000, desc: 'Deep green stone.', colors: ['#7FE0A8', '#6ED69A'] },
   { id: 'aurora', kind: 'accent', name: 'Aurora', xp: 0, need: 'b-50', desc: 'Northern-lights green.', colors: ['#A6FFDF', '#93F7D3'] },
   { id: 'sunset', kind: 'accent', name: 'Sunset', xp: 0, need: 'b-subjects', desc: 'Orange sky.', colors: ['#FFAE70', '#FFA05C'] },
+  { id: 'mango', kind: 'accent', name: 'Mango', xp: 10000, desc: 'Ripe and bright.', colors: ['#FFC247', '#FFB92E'] },
+  { id: 'glacier', kind: 'accent', name: 'Glacier', xp: 16000, desc: 'Cold blue-green.', colors: ['#A5EDEE', '#93E4E6'] },
+  { id: 'orchid', kind: 'accent', name: 'Orchid', xp: 22000, desc: 'Rich purple-pink.', colors: ['#EBA6FF', '#E394FC'] },
+  { id: 'sakura', kind: 'accent', name: 'Sakura', xp: 0, need: 'b-kana10', desc: 'Cherry-blossom pink.', colors: ['#FFC9DC', '#FFB9D1'] },
+  { id: 'matcha', kind: 'accent', name: 'Matcha', xp: 0, need: 'b-kata', desc: 'Green tea.', colors: ['#C3DB8B', '#B5D078'] },
   { id: 't-new', kind: 'title', name: 'Newcomer', xp: 0, desc: 'Everyone starts somewhere.' },
   { id: 't-learner', kind: 'title', name: 'Learner', xp: 100, desc: 'Getting going.' },
   { id: 't-focused', kind: 'title', name: 'Locked in', xp: 300, desc: 'Staying on task.' },
@@ -76,6 +85,12 @@ export const REWARDS: Reward[] = [
   { id: 't-hardcore', kind: 'title', name: 'Hardcore', xp: 0, need: 'b-hard15', desc: 'Hard mode is your normal mode.' },
   { id: 't-untouchable', kind: 'title', name: 'Untouchable', xp: 0, need: 'b-streak50', desc: '50 in a row.' },
   { id: 't-allround', kind: 'title', name: 'Polymath', xp: 0, need: 'b-subjects', desc: 'Good at everything.' },
+  { id: 't-veteran', kind: 'title', name: 'Veteran', xp: 11500, desc: 'You’ve seen it all.' },
+  { id: 't-titan', kind: 'title', name: 'Titan', xp: 15000, desc: 'Hard to shift.' },
+  { id: 't-infinite', kind: 'title', name: 'Infinite', xp: 35000, desc: 'There is no top.' },
+  { id: 't-centurion', kind: 'title', name: 'Centurion', xp: 0, need: 'b-100', desc: '100 lessons mastered.' },
+  { id: 't-reader', kind: 'title', name: 'Bookworm', xp: 0, need: 'b-words', desc: '100 Japanese words read.' },
+  { id: 't-sensei', kind: 'title', name: 'Sensei', xp: 0, need: 'b-kana-all', desc: 'Every kana, known.' },
   { id: 'pip-teal', kind: 'pip', name: 'Classic Pip', xp: 0, desc: 'The original teal.', colors: ['#12a594', '#12a594'] },
   { id: 'pip-blue', kind: 'pip', name: 'Blue Pip', xp: 500, desc: 'Cool blue.', colors: ['#3e63dd', '#3e63dd'] },
   { id: 'pip-red', kind: 'pip', name: 'Red Pip', xp: 1500, desc: 'Fast-looking.', colors: ['#e5484d', '#e5484d'] },
@@ -85,6 +100,19 @@ export const REWARDS: Reward[] = [
   { id: 'pip-gold', kind: 'pip', name: 'Gold Pip', xp: 0, need: 'b-lab-all', desc: 'For finishing every Code Lab level.', colors: ['#f5c518', '#f5c518'] },
   { id: 'pip-ghost', kind: 'pip', name: 'Ghost Pip', xp: 0, need: 'b-hard15', desc: 'Pale and spooky.', colors: ['#e8ecef', '#e8ecef'] },
   { id: 'pip-shadow', kind: 'pip', name: 'Shadow Pip', xp: 0, need: 'b-streak50', desc: 'Dark as night.', colors: ['#2b2f33', '#2b2f33'] },
+  { id: 'pip-lime', kind: 'pip', name: 'Lime Pip', xp: 9500, desc: 'Zesty.', colors: ['#a5d62a', '#a5d62a'] },
+  { id: 'pip-bronze', kind: 'pip', name: 'Bronze Pip', xp: 16500, desc: 'Solid metal.', colors: ['#b0713a', '#b0713a'] },
+  { id: 'pip-sakura', kind: 'pip', name: 'Sakura Pip', xp: 0, need: 'b-hira', desc: 'For reading hiragana.', colors: ['#ffb3cc', '#ffb3cc'] },
+  { id: 'pip-ice', kind: 'pip', name: 'Ice Pip', xp: 0, need: 'b-react', desc: 'Lightning-fast and cool.', colors: ['#9bdcf5', '#9bdcf5'] },
+  { id: 'win-classic', kind: 'sound', name: 'Classic', xp: 0, desc: 'The original rising notes.' },
+  { id: 'win-chime', kind: 'sound', name: 'Chime', xp: 400, desc: 'Two clear notes.' },
+  { id: 'win-marimba', kind: 'sound', name: 'Marimba', xp: 1200, desc: 'Soft and woody.' },
+  { id: 'win-retro', kind: 'sound', name: 'Retro', xp: 3000, desc: 'Old-computer beeps.' },
+  { id: 'win-bells', kind: 'sound', name: 'Bells', xp: 6000, desc: 'Ringing, with a shimmer on top.' },
+  { id: 'win-synth', kind: 'sound', name: 'Synth', xp: 10000, desc: 'A buzzy run upwards.' },
+  { id: 'win-music', kind: 'sound', name: 'Music box', xp: 13500, desc: 'Small and sparkly.' },
+  { id: 'win-koto', kind: 'sound', name: 'Koto', xp: 0, need: 'b-kana10', desc: 'A plucked Japanese scale.' },
+  { id: 'win-fanfare', kind: 'sound', name: 'Fanfare', xp: 0, need: 'b-25', desc: 'For 25 lessons mastered.' },
 ];
 
 /** Level from total XP: each level needs 25 more XP than the last (100, 125, 150, …). */
@@ -111,7 +139,7 @@ export function currentScreen(): Screen {
 export function currentTitle(): string {
   const titles = REWARDS.filter((r) => r.kind === 'title' && unlocked(r));
   // the one you picked, or else your highest XP title (achievement titles are only ever picked)
-  return (titles.find((r) => r.id === S.title) ?? titles.filter((r) => !r.need).pop()!).name;
+  return (titles.find((r) => r.id === S.title) ?? titles.filter((r) => !r.need).sort((a, b) => b.xp - a.xp)[0]).name;
 }
 
 /** Applies the equipped accent colour to the page. */
@@ -133,8 +161,11 @@ export function applyAccent(): void {
   root.setProperty('--on-lime', '#131a1a');
 }
 
-/** Pip's colour in the Code Lab. */
+const currentSound = (): WinSound => (REWARDS.find((x) => x.kind === 'sound' && x.id === S.win && unlocked(x))?.id ?? 'win-classic') as WinSound;
+
+/** Pip's colour in the Code Lab, and the right-answer sound. */
 function applyPip(): void {
+  setWin(currentSound());
   const r = REWARDS.find((x) => x.id === S.pip && x.kind === 'pip' && unlocked(x));
   if (r && r.id !== 'pip-teal') document.documentElement.style.setProperty('--pip', r.colors![0]);
   else document.documentElement.style.removeProperty('--pip');
@@ -201,10 +232,19 @@ export function initRewards(changed: () => void): void {
     const el = e.target as Element;
     if (el === $('#rwd') || el.closest('[data-close]')) return closeRewards();
     const b = el.closest<HTMLElement>('[data-rid]');
+    const tb = el.closest<HTMLElement>('[data-rtab]');
+    if (tb) {
+      tab = tb.dataset.rtab as Tab;
+      sfx.tap();
+      renderRewards();
+      $<HTMLElement>(`#rwd [data-rtab="${tab}"]`).focus();
+      return;
+    }
     if (!b) return;
     const r = REWARDS.find((x) => x.id === b.dataset.rid)!;
     if (!unlocked(r)) return;
     if (el.closest('[data-preview]')) {
+      if (r.kind === 'sound') return sfx.win(r.id as WinSound);
       sfx.win();
       bigWin(el.closest('.rcard')!, 10, 2, true, r.id as Screen);
       return;
@@ -213,12 +253,21 @@ export function initRewards(changed: () => void): void {
     if (r.kind === 'screen') S.screen = r.id;
     else if (r.kind === 'title') S.title = r.id;
     else if (r.kind === 'pip') S.pip = r.id;
+    else if (r.kind === 'sound') S.win = r.id;
     else S.accent = r.id;
     save();
     applyAccent();
-    sfx.tap();
+    if (r.kind === 'sound') sfx.win();
+    else sfx.tap();
     renderRewards();
     onChange();
+  });
+  $('#rwd').addEventListener('keydown', (e) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step || !(e.target as Element).closest('[data-rtab]')) return;
+    e.preventDefault();
+    const i = TABS.findIndex(([id]) => id === tab);
+    $<HTMLElement>(`#rwd [data-rtab="${TABS[(i + step + TABS.length) % TABS.length][0]}"]`).click();
   });
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('#rwd').hidden) closeRewards();
@@ -227,33 +276,52 @@ export function initRewards(changed: () => void): void {
 
 function closeRewards() {
   $('#rwd').hidden = true;
+  fresh = new Set();
   onChange();
 }
 
 export function openRewards(): void {
-  renderRewards();
+  checkBadges();
   // opening the dialog counts as seeing the new unlocks
-  const fresh = new Set(S.newRewards ?? []);
+  fresh = new Set(S.newRewards ?? []);
+  renderRewards();
   S.newRewards = [];
   save();
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   $('#rwd').hidden = false;
   $<HTMLElement>('#rwd [data-close]').focus();
-  $('#rwdBody')
-    .querySelectorAll<HTMLElement>('[data-rid]')
-    .forEach((c) => c.classList.toggle('fresh', fresh.has(c.dataset.rid!)));
 }
+
+type Tab = 'badge' | Reward['kind'];
+const TABS: [Tab, string][] = [
+  ['badge', 'Achievements'],
+  ['screen', 'Success screens'],
+  ['accent', 'Colours'],
+  ['title', 'Titles'],
+  ['sound', 'Sounds'],
+  ['pip', 'Pip'],
+];
+const ABOUT: Record<Tab, string> = {
+  badge: 'Earned by doing things. Some unlock a reward in another tab.',
+  screen: 'Plays when you get an answer right.',
+  accent: 'The highlight colour used all over Stepwise.',
+  title: 'Shown next to your level.',
+  sound: 'Plays when you get an answer right. Make sure your sound is on.',
+  pip: 'The colour of the robot in the Code Lab.',
+};
+let tab: Tab = 'badge';
+/** New unlocks, marked until the dialog closes. */
+let fresh = new Set<string>();
 
 function renderRewards() {
   const { lvl, into, need } = level(S.xp);
-  checkBadges();
   const next = REWARDS.filter((r) => !r.need && !unlocked(r)).sort((a, b) => a.xp - b.xp)[0];
   const earned = BADGES.filter((b) => hasBadge(b.id)).length;
   const badge = (b: (typeof BADGES)[number]) => {
     const got = hasBadge(b.id);
     const [have, need] = b.progress();
     const gifts = REWARDS.filter((r) => r.need === b.id).map((r) => r.name);
-    return `<div class="rcard badge${got ? '' : ' locked'}" data-bid="${b.id}">
+    return `<div class="rcard badge${got ? '' : ' locked'}${fresh.has(b.id) ? ' fresh' : ''}" data-bid="${b.id}">
       <i class="rbadge">${got ? '★' : '☆'}</i><div class="rtx"><b>${b.name}</b><span>${b.desc}${gifts.length ? ` Unlocks: ${gifts.join(', ')}.` : ''}</span>
       ${got ? '' : `<div class="rbar sm"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div><span class="tnum">${Math.min(have, need)}/${need}</span>`}</div></div>`;
   };
@@ -266,7 +334,9 @@ function renderRewards() {
           ? currentTitle() === r.name
           : r.kind === 'pip'
             ? (REWARDS.find((x) => x.id === S.pip && unlocked(x))?.id ?? 'pip-teal') === r.id
-            : (S.accent ?? 'lime') === r.id;
+            : r.kind === 'sound'
+              ? currentSound() === r.id
+              : (S.accent ?? 'lime') === r.id;
     const sw =
       r.kind === 'accent'
         ? `<i class="rsw" style="background:${r.colors![0]}"></i>`
@@ -274,12 +344,14 @@ function renderRewards() {
           ? `<i class="rtt">Aa</i>`
           : r.kind === 'pip'
             ? `<svg class="rpip" viewBox="-6 -6 12 12"><circle r="3.7" fill="${r.colors![0]}" stroke="#111" stroke-width=".35"/><path d="M3.2 -1.3 L5 0 L3.2 1.3z" fill="${r.colors![0]}" stroke="#111" stroke-width=".35"/><circle cx="1.3" cy="-1" r="1.25" fill="#fff"/><circle cx="1.75" cy="-1" r=".55" fill="#111"/></svg>`
-            : `<i class="rsc rsc-${r.id}"></i>`;
-    return `<div class="rcard${open ? '' : ' locked'}${on ? ' on' : ''}" data-rid="${r.id}">
+            : r.kind === 'sound'
+              ? `<i class="rtt">♪</i>`
+              : `<i class="rsc rsc-${r.id}"></i>`;
+    return `<div class="rcard${open ? '' : ' locked'}${on ? ' on' : ''}${fresh.has(r.id) ? ' fresh' : ''}" data-rid="${r.id}">
       ${sw}<div class="rtx"><b>${r.name}</b><span>${open ? r.desc : lockText(r)}</span></div>
       <div class="rbt">${
         open
-          ? `${r.kind === 'screen' ? `<button class="btn ghost sm" data-preview>Preview</button>` : ''}<button class="btn ${on ? 'primary' : 'ghost'} sm" data-use ${on ? 'disabled' : ''}>${on ? 'Using' : 'Use'}</button>`
+          ? `${r.kind === 'screen' || r.kind === 'sound' ? `<button class="btn ghost sm" data-preview>${r.kind === 'sound' ? 'Play' : 'Preview'}</button>` : ''}<button class="btn ${on ? 'primary' : 'ghost'} sm" data-use ${on ? 'disabled' : ''}>${on ? 'Using' : 'Use'}</button>`
           : `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7"/><path d="M5 7V5a3 3 0 016 0v2"/></svg>`
       }</div></div>`;
   };
@@ -290,9 +362,18 @@ function renderRewards() {
     <p class="rnote">You have <b class="tnum">${S.xp} XP</b>. XP is never spent: rewards unlock as your total grows.${
       next ? ` Next unlock: <b>${next.name}</b> at ${next.xp} XP.` : ' Everything is unlocked.'
     }</p>
-    <span class="eyebrow">Achievements (${earned}/${BADGES.length})</span><div class="rgrid">${[...BADGES].sort((a, b) => +hasBadge(b.id) - +hasBadge(a.id)).map(badge).join('')}</div>
-    <span class="eyebrow">Success screen</span><div class="rgrid">${REWARDS.filter((r) => r.kind === 'screen').map(card).join('')}</div>
-    <span class="eyebrow">Accent colour</span><div class="rgrid">${REWARDS.filter((r) => r.kind === 'accent').map(card).join('')}</div>
-    <span class="eyebrow">Title (shown with your level)</span><div class="rgrid">${REWARDS.filter((r) => r.kind === 'title').map(card).join('')}</div>
-    <span class="eyebrow">Pip’s colour (Code Lab)</span><div class="rgrid">${REWARDS.filter((r) => r.kind === 'pip').map(card).join('')}</div>`;
+    <div class="rtabs" role="tablist" aria-label="Kinds of reward">${TABS.map(([id, name]) => {
+      const all = id === 'badge' ? BADGES : REWARDS.filter((r) => r.kind === id);
+      const have = id === 'badge' ? earned : REWARDS.filter((r) => r.kind === id && unlocked(r)).length;
+      return `<button role="tab" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}" data-rtab="${id}">${name} <span class="tnum">${have}/${all.length}</span>${all.some((x) => fresh.has(x.id)) ? '<i class="rnew" title="New"></i>' : ''}</button>`;
+    }).join('')}</div>
+    <p class="rnote">${ABOUT[tab]}</p>
+    <div class="rgrid" role="tabpanel">${
+      tab === 'badge'
+        ? [...BADGES].sort((a, b) => +hasBadge(b.id) - +hasBadge(a.id)).map(badge).join('')
+        : REWARDS.filter((r) => r.kind === tab)
+            .sort((a, b) => +!!a.need - +!!b.need || a.xp - b.xp)
+            .map(card)
+            .join('')
+    }</div>`;
 }

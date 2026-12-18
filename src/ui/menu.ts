@@ -6,6 +6,9 @@ import { $ } from './dom';
 import { currentTitle, levelLabel } from './rewards';
 import { sfx } from './sound';
 import { LEVELS } from '../lab/levels';
+import { KANA } from '../kana/data';
+import { countKnown } from '../kana/memory';
+import { kanaDue } from '../kana/ui';
 
 const LAB_COUNT = LEVELS.filter((l) => !l.sandbox).length;
 
@@ -55,8 +58,14 @@ export function renderMenu(): void {
     <svg class="labpip" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="3.7" fill="var(--pip,var(--teal))"/><path d="M3.2 -1.3 L5 0 L3.2 1.3z" fill="var(--pip,var(--teal))"/><circle cx="1.3" cy="-1" r="1.25" fill="#fff"/><circle cx="1.75" cy="-1" r="0.55" fill="#111"/></svg>
     <span class="lct"><b>Code Lab</b><span>Write real Python and watch Pip the robot run it, line by line. Fix your bugs until it works.</span></span>
     <span class="lcs tnum">${labDone ? `${labDone}/${LAB_COUNT} levels` : 'Start →'}</span></button></section>`;
+  const kn = S.kana, kdue = kanaDue(), kOn = KANA.filter((x) => kn?.on.includes(x.script)).length;
+  const kanaCard = `<section class="group"><div class="gh"><span class="eyebrow">Learn to read Japanese</span></div><button class="labcard" data-kana>
+    <span class="kanapic jp" aria-hidden="true">あ</span>
+    <span class="lct"><b>Kana Trainer</b><span>Learn hiragana and katakana. It works out what you remember and brings each one back just before you’d forget it.</span></span>
+    <span class="lcs tnum">${kn && kOn ? (kdue ? `${kdue} to review` : `${countKnown(kn, (x) => kn.on.includes(x.script))}/${kOn} known`) : 'Start →'}</span></button></section>`;
   $('#groups').innerHTML =
     labCard +
+    kanaCard +
     groups.filter((g) => !isOld(g)).map(section).join('') +
     (old.length
       ? `<details class="arch"${archOpen ? ' open' : ''}><summary>Archive <span class="tnum">${old.length}</span><span class="sub">Finished tests. You can still practise them.</span></summary><div class="archin">${old.map(section).join('')}</div></details>`
@@ -77,6 +86,7 @@ export function initMenu(go: (hash: string) => void): void {
       return;
     }
     if ((e.target as Element).closest('[data-lab]')) return go('lab');
+    if ((e.target as Element).closest('[data-kana]')) return go('kana');
     const ar = (e.target as Element).closest<HTMLElement>('[data-arch]');
     if (ar) {
       const g = ar.dataset.arch!, list = S.archived ?? [];

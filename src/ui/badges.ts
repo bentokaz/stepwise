@@ -4,6 +4,8 @@
  */
 import { findTopic } from '../math/topics';
 import { LEVELS } from '../lab/levels';
+import { countKnown } from '../kana/memory';
+import type { Kana } from '../kana/data';
 import { S } from '../state';
 
 export interface Badge {
@@ -20,6 +22,7 @@ const groups = () => new Set(Object.entries(S.t).filter(([, p]) => p.done).map((
 const labDone = () => (S.lab?.done ?? []).filter((id) => LEVELS.some((l) => l.id === id && !l.sandbox)).length;
 const LAB_TOTAL = LEVELS.filter((l) => !l.sandbox).length;
 const game = (id: string) => S.bestGames?.[id] ?? 0;
+const kana = (pick?: (x: Kana) => boolean) => countKnown(S.kana, pick);
 /** For lower-is-better games: 1 when the best beats the target (and has been played). */
 const under = (id: string, target: number): [number, number] => [game(id) > 0 && game(id) <= target ? 1 : 0, 1];
 
@@ -39,6 +42,11 @@ export const BADGES: Badge[] = [
   { id: 'b-lab1', name: 'Hello, world', desc: 'Finish your first Code Lab level.', progress: () => [labDone(), 1] },
   { id: 'b-lab-half', name: 'Bug squasher', desc: 'Finish half the Code Lab levels.', progress: () => [labDone(), Math.ceil(LAB_TOTAL / 2)] },
   { id: 'b-lab-all', name: 'Pip’s best friend', desc: 'Finish every Code Lab level.', progress: () => [labDone(), LAB_TOTAL] },
+  { id: 'b-kana10', name: 'First strokes', desc: 'Know 10 kana in the Kana Trainer.', progress: () => [kana(), 10] },
+  { id: 'b-hira', name: 'Hiragana reader', desc: 'Know all 46 basic hiragana.', progress: () => [kana((x) => x.script === 'hira' && x.set === 'basic'), 46] },
+  { id: 'b-kata', name: 'Katakana reader', desc: 'Know all 46 basic katakana.', progress: () => [kana((x) => x.script === 'kata' && x.set === 'basic'), 46] },
+  { id: 'b-words', name: 'Bookworm', desc: 'Read 100 words in the Kana Trainer.', progress: () => [S.kana?.w ?? 0, 100] },
+  { id: 'b-kana-all', name: 'Kana master', desc: 'Know all 208 kana, in both scripts.', progress: () => [kana(), 208] },
   { id: 'b-xp10k', name: 'Five figures', desc: 'Reach 10,000 XP.', progress: () => [S.xp, 10000] },
   { id: 'b-xp25k', name: 'Dedicated', desc: 'Reach 25,000 XP.', progress: () => [S.xp, 25000] },
   { id: 'b-snake', name: 'Snake charmer', desc: 'Score 40 in Snake.', progress: () => [game('snake'), 40] },

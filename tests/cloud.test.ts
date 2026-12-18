@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyDoc, mergeDocs, readDoc, toDoc } from '../src/cloud/merge';
 import { NoSuchSave, cleanCode, makeCode, showCode, syncNow } from '../src/cloud/sync';
 import { S } from '../src/state';
+import { KANA } from '../src/kana/data';
+import { freshKana } from '../src/kana/memory';
 
 const tp = (p = {}) => ({ pts: 0, right: 0, total: 0, xp: 0, best: 0, done: false, seen: true, ...p });
 const mk = (dev, p = {}) => ({ topic: 'two', xp: 0, streak: 0, best: 0, sound: true, dev, seq: 1, u: 1, others: {}, breaks: 0, t: {}, ...p });
@@ -186,8 +188,10 @@ describe('syncing with the real server script', () => {
 
   it('a full save fits, and feedback still works', async () => {
     for (const k of Object.keys(S.t)) S.t[k] = tp({ pts: 4.5, right: 999, total: 999, xp: 99999, best: 99, done: true, u: 1764000000000 });
+    S.kana = { ...freshKana(), on: ['hira', 'kata'], u: 29761234.56, c: Object.fromEntries(KANA.map((x) => [x.k, [123.4, 29761234.56, 999, 999, 1.23]])) };
     await syncNow(code);
-    expect(srv.sheets.Saves[1][3].length).toBeLessThan(15000);
+    expect(srv.sheets.Saves[1][3].length).toBeLessThan(30000); // the server takes 45,000
+    expect(Object.keys(readDoc(stored()).kana.c)).toHaveLength(208);
     expect(JSON.parse(srv.post(JSON.stringify({ type: 'bug', message: 'hello there' }))).ok).toBe(true);
     expect(srv.sheets.Feedback).toHaveLength(2);
     expect(JSON.parse(srv.post(JSON.stringify({ action: 'load', code: 'nope' }))).ok).toBe(false);

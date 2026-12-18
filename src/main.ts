@@ -10,16 +10,18 @@ import { applyAccent, initRewards, toastNew } from './ui/rewards';
 import { cloudSoon, initCloud } from './ui/cloud';
 import { breakButtonHTML, initBrainBreaks } from './ui/brainbreak';
 import { initLab } from './lab/ui';
+import { initKana } from './kana/ui';
 
-/* Routing on the URL hash: #lessons (or nothing) is the menu, #<lesson id> is practice, #lab/<level> is the Code Lab. */
-type View = 'menu' | 'practice' | 'lab';
+/* Routing on the URL hash: #lessons (or nothing) is the menu, #<lesson id> is practice, #lab/<level> is the Code Lab, #kana is the Kana Trainer. */
+type View = 'menu' | 'practice' | 'lab' | 'kana';
 let view: View | '' = '';
 const menuEl = $('#menu');
 const practiceEl = $('#practice');
 const labEl = $('#lab');
+const kanaEl = $('#kana');
 
 function show(el: HTMLElement) {
-  for (const v of [menuEl, practiceEl, labEl]) v.hidden = v !== el;
+  for (const v of [menuEl, practiceEl, labEl, kanaEl]) v.hidden = v !== el;
   el.style.animation = 'none';
   void el.offsetWidth;
   el.style.animation = '';
@@ -33,7 +35,14 @@ function route() {
     history.replaceState(null, '', '#' + S.topic);
     return;
   }
-  if (id === 'lab' || id.startsWith('lab/')) {
+  kanaPage.active = id === 'kana';
+  if (id === 'kana') {
+    view = 'kana';
+    practice.active = false;
+    lab.active = false;
+    show(kanaEl);
+    kanaPage.open();
+  } else if (id === 'lab' || id.startsWith('lab/')) {
     view = 'lab';
     practice.active = false;
     lab.active = true;
@@ -68,9 +77,10 @@ const graph = initGraph();
 const practice = initPractice(go, pad, graph);
 initMenu(go);
 const lab = initLab(go);
+const kanaPage = initKana(go);
 initFeedback();
 const showBreaks = () => document.querySelectorAll('.bbslot').forEach((el) => (el.innerHTML = breakButtonHTML()));
-initBrainBreaks(() => practice.active || lab.active, showBreaks);
+initBrainBreaks(() => practice.active || lab.active || kanaPage.active, showBreaks);
 showBreaks();
 initRewards(() => {
   if (view === 'menu') renderMenu();
@@ -82,6 +92,7 @@ const saveChanged = () => {
   showBreaks();
   if (view === 'menu') renderMenu();
   else if (view === 'lab') lab.refresh();
+  else if (view === 'kana') kanaPage.refresh();
   else practice.refresh();
 };
 initCloud(saveChanged);
